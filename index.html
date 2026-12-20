@@ -1,316 +1,119 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PULPAS YA | BFOOD S.A.C. — POS & Control CITE</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; }
-    .tab-active { background: #ffffff; color: #ea580c; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .mode-active { background: #ea580c; color: #ffffff; }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-    .badge-warn { background: #fef3c7; color: #b45309; }
-    .badge-ok { background: #dcfce7; color: #15803d; }
-    .badge-danger { background: #fee2e2; color: #b91c1c; }
-    .badge-info { background: #e0f2fe; color: #0369a1; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PULPAS YA | BFOOD S.A.C.</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #f7f7f5; color: #334155; font-size: 15px; line-height: 1.6; }
+  .tab-active { color: #0f172a; border-bottom-color: #64748b !important; }
+  .mode-active { background: #334155; color: #ffffff; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 999px; }
+  .badge-warn { background: #f5f0e1; color: #7c6a3a; }
+  .badge-ok { background: #e8f0ec; color: #3f6b55; }
+  .badge-danger { background: #f4e7e6; color: #8a4a45; }
+  .badge-info { background: #e7edf3; color: #3e5a73; }
+  .btn-soft { background: #ffffff; border: 1px solid #e2e2de; color: #475569; }
+  .btn-soft:hover { background: #f5f5f3; }
+  .btn-primary { background: #475569; color: #ffffff; }
+  .btn-primary:hover { background: #334155; }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- TOP HEADER -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-extrabold text-slate-900 shadow">
-          PY
-        </div>
-        <div>
-          <div class="font-extrabold tracking-tight text-sm md:text-base leading-tight">PULPAS YA <span class="text-amber-400 font-semibold text-xs">| BFOOD S.A.C.</span></div>
-          <div class="text-[11px] text-slate-400">Almacén Bien Food & Planta CITE Chavimochic</div>
-        </div>
-      </div>
-
-      <!-- MAIN MODE SWITCHER -->
-      <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
-        <button id="btnModeComercial" onclick="switchMode('comercial')" class="mode-active px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5">
-          <span>🛒</span> Ventas / Comercial
-        </button>
-        <button id="btnModeAdmin" onclick="switchMode('admin')" class="text-slate-300 hover:text-white px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5">
-          <span>🏭</span> Admin / CITE
-        </button>
-      </div>
-
-      <!-- SYNC STATUS -->
-      <div class="flex items-center gap-2">
-        <span id="syncBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="syncText">Sheets Conectado</span>
-        </span>
-        <button onclick="syncFromSheets()" title="Sincronizar con Google Sheets" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs px-3 py-1.5 rounded-lg font-semibold transition">
-          ↻ Sincronizar
-        </button>
+<header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+  <div class="max-w-[1600px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-stone-800 flex items-center justify-center font-semibold text-white text-sm">PY</div>
+      <div>
+        <div class="font-semibold text-slate-800 text-[15px] leading-tight">PULPAS YA <span class="text-stone-400 font-normal text-xs">| BFOOD S.A.C.</span></div>
+        <div class="text-xs text-stone-400">Almacén Bien Food · Planta CITE Chavimochic</div>
       </div>
     </div>
-
-    <!-- SUB-NAVIGATION -->
-    <div class="bg-slate-100 border-b border-slate-200 text-slate-700">
-      <div class="max-w-[1600px] mx-auto px-4 py-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-thin" id="subNavContainer"></div>
+    <div class="flex bg-stone-100 p-1 rounded-lg">
+      <button id="btnModeComercial" onclick="switchMode('comercial')" class="mode-active px-4 py-1.5 rounded-md text-sm font-medium transition">Ventas</button>
+      <button id="btnModeAdmin" onclick="switchMode('admin')" class="text-stone-500 hover:text-stone-800 px-4 py-1.5 rounded-md text-sm font-medium transition">Administración</button>
     </div>
-  </header>
-
-  <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 md:p-5" id="mainContainer"></main>
-
-  <!-- MODAL CONTAINER -->
-  <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div id="modalContent" class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto"></div>
+    <div class="flex items-center gap-2">
+      <span id="syncBadge" class="text-xs px-2.5 py-1 rounded-md badge-ok flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+        <span id="syncText">Conectando...</span>
+      </span>
+      <button onclick="openExcelImportModal()" class="btn-soft text-xs px-3 py-1.5 rounded-md font-medium transition">Importar Excel</button>
+    </div>
   </div>
+  <div class="bg-stone-50 border-t border-stone-200">
+    <div class="max-w-[1600px] mx-auto px-5 flex items-center gap-1 overflow-x-auto scrollbar-thin" id="subNavContainer"></div>
+  </div>
+</header>
 
-  <!-- TOAST -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2"></div>
+<main class="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6" id="mainContainer"></main>
+
+<div id="modalBackdrop" class="fixed inset-0 bg-stone-900/30 z-50 hidden items-center justify-center p-4">
+  <div id="modalContent" class="bg-white rounded-xl shadow-xl border border-stone-200 w-full max-w-xl max-h-[90vh] overflow-y-auto"></div>
+</div>
+
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-stone-800 text-white px-4 py-2.5 rounded-lg shadow-lg text-sm flex items-center gap-2"></div>
 
 <script>
 // ============================================================
-// CONFIGURACIÓN GOOGLE APPS SCRIPT (CONECTADO A TU HOJA)
+// CONFIGURACIÓN
 // ============================================================
 const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWiUzKxZLUY_qU2ai8dmNCo3M2uNOuLvzZI0ccESU5szbrKgAGiy7q1SlNX_uUZeUm/exec";
-const STORAGE_KEY = "pulpasya_bfood_v4";
+const POLL_MS = 7000;
 
 function getScriptUrl() {
   return localStorage.getItem("pulpasya_script_url") || DEFAULT_SCRIPT_URL;
 }
 
-// ============================================================
-// DATOS INICIALES (BASADOS EN TU EXCEL REAL BFOODS_Control_ope)
-// ============================================================
-const INITIAL_DATA = {
-  catalogo: [
-    { id: "PAST-1KG", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", pesoKg: 1, precio: 18.50, categoria: "1 kg", color: "amber" },
-    { id: "PAST-500G", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", pesoKg: 0.5, precio: 9.25, categoria: "500 g", color: "amber" },
-    { id: "PAST-200G", producto: "Pulpa sin semilla pasteurizada", presentacion: "200 g", pesoKg: 0.2, precio: 3.70, categoria: "200 g", color: "amber" },
-    { id: "SEM-1KG", producto: "Pulpa con semilla congelada", presentacion: "1 kg", pesoKg: 1, precio: 18.50, categoria: "1 kg", color: "orange" },
-    { id: "SEM-500G", producto: "Pulpa con semilla congelada", presentacion: "500 g", pesoKg: 0.5, precio: 9.25, categoria: "500 g", color: "orange" },
-    { id: "SEM-200G", producto: "Pulpa con semilla congelada", presentacion: "200 g", pesoKg: 0.2, precio: 3.70, categoria: "200 g", color: "orange" },
-    { id: "PACK-10KG", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", pesoKg: 10, unidadesPack: 10, esPack: true, nombreMostrar: "Pack Mayorista 10 kg (Pasteurizada)", precio: 175.00, categoria: "Packs", color: "emerald" }
-  ],
-  clientes: [
-    { id: "CLI-01", nombre: "JABITAS B2B", ruc: "", telefono: "", tipo: "B2B Mayorista", diasCredito: 15, notas: "Paga acumulado cada 3 pedidos o en partes" },
-    { id: "CLI-02", nombre: "VENTA POR BIEN FOOD / MARIA JOSE", ruc: "", telefono: "", tipo: "Directo", diasCredito: 0, notas: "" },
-    { id: "CLI-03", nombre: "VENTA POR BIEN FOOD / LORENA", ruc: "", telefono: "", tipo: "Directo", diasCredito: 0, notas: "" },
-    { id: "CLI-04", nombre: "B2B - CAFÉ HISTORIA", ruc: "", telefono: "", tipo: "B2B Prospecto", diasCredito: 7, notas: "Recibió muestra" },
-    { id: "CLI-05", nombre: "B2B - CAPRICCIO", ruc: "", telefono: "", tipo: "B2B Prospecto", diasCredito: 7, notas: "Recibió muestra" },
-    { id: "CLI-06", nombre: "B2B - CARAMELIZA", ruc: "", telefono: "", tipo: "B2B Prospecto", diasCredito: 7, notas: "Recibió muestra" },
-    { id: "CLI-07", nombre: "CLIENTE VARIOS / MOSTRADOR", ruc: "", telefono: "", tipo: "Minorista", diasCredito: 0, notas: "" }
-  ],
-  lotes: [
-    { id: "LOT-2380101", batch: "Batch 1", fost: "34161-1", lote: "2380101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-08-26", fechaDesp: "2026-10-10", fechaVenc: "2027-07-26", mpKg: 117.3, pulpaKg: 30.5, ing1kg: 18, ing500g: 17, ing200g: 0, saldoKg: 0, obs: "13.2 °Brix | pH 2.89 | Acid. 3.66%" },
-    { id: "LOT-2470101", batch: "Batch 1", fost: "34161-1", lote: "2470101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-09-04", fechaDesp: "2026-10-09", fechaVenc: "2027-08-04", mpKg: 52.0, pulpaKg: 10.45, ing1kg: 10, ing500g: 0, ing200g: 0, saldoKg: 0.45, obs: "9.8 °Brix | Despachado completo con saldo 0.45 kg" },
-    { id: "LOT-2590101", batch: "Batch 1", fost: "34161-1", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-09-16", fechaDesp: "2026-10-12", fechaVenc: "2027-08-16", mpKg: 294.3, pulpaKg: 64.2, ing1kg: 13, ing500g: 52, ing200g: 125, saldoKg: 0, obs: "IE 534-2026 OK: Mohos <10, Levaduras <10" },
-    { id: "LOT-3000101", batch: "Batch 2", fost: "39765-1", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-10-27", fechaDesp: "2026-11-23", fechaVenc: "2027-09-27", mpKg: 223.0, pulpaKg: 40.0, ing1kg: 39, ing500g: 0, ing200g: 0, saldoKg: 0, obs: "ALERTA: Verificar etiqueta vencimiento (impreso 2026). Pendiente RP e IE." },
-    { id: "LOT-3000801", batch: "Batch 2", fost: "39775-1", lote: "3000801", producto: "Pulpa con semilla congelada", fechaProd: "2026-10-27", fechaDesp: "2026-11-23", fechaVenc: "2027-10-27", mpKg: 93.88, pulpaKg: 23.15, ing1kg: 22, ing500g: 0, ing200g: 0, saldoKg: 0, obs: "9.4 °Brix | pH 2.86 | Congelación -40°C. Pendiente IE." }
-  ],
-  pedidos: [
-    { id: "PED-001", fecha: "2026-09-26", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Nota de Venta", comprobante: "NV-001", lote: "2380101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Transferencia", obs: "Pagado" },
-    { id: "PED-002", fecha: "2026-10-25", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Nota de Venta", comprobante: "NV-002", lote: "2470101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Transferencia", obs: "Pagado" },
-    { id: "PED-003", fecha: "2026-11-08", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "F001-010", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", cantidad: 22, precioUnit: 9.25, total: 203.50, pagado: 203.50, metodoPago: "Transferencia", obs: "Pagado" },
-    { id: "PED-004", fecha: "2026-11-15", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "F001-012", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 15, precioUnit: 18.50, total: 277.50, pagado: 37.50, metodoPago: "Crédito", obs: "Saldo pendiente S/ 240" },
-    { id: "PED-005", fecha: "2026-11-27", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "Pendiente", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 9, precioUnit: 18.50, total: 166.50, pagado: 0, metodoPago: "Crédito", obs: "Paga después" },
-    { id: "PED-006", fecha: "2026-11-27", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "Pendiente", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", cantidad: 1, precioUnit: 9.25, total: 9.25, pagado: 0, metodoPago: "Crédito", obs: "Paga después" },
-    { id: "PED-007", fecha: "2026-11-28", tipoSalida: "Venta", cliente: "VENTA POR BIEN FOOD / MARIA JOSE", docTipo: "Boleta", comprobante: "1207", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Yape / Plin", obs: "" },
-    { id: "PED-008", fecha: "2026-11-28", tipoSalida: "Venta", cliente: "VENTA POR BIEN FOOD / LORENA", docTipo: "Boleta", comprobante: "1197", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Yape / Plin", obs: "" },
-    { id: "PED-009", fecha: "2026-12-08", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "Pendiente", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 9, precioUnit: 18.50, total: 166.50, pagado: 0, metodoPago: "Crédito", obs: "Paga después" },
-    { id: "PED-010", fecha: "2026-11-24", tipoSalida: "Muestra Gratis", cliente: "B2B - CAFÉ HISTORIA", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Muestra comercial" },
-    { id: "PED-011", fecha: "2026-11-24", tipoSalida: "Muestra Gratis", cliente: "B2B - CAPRICCIO", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Muestra comercial" },
-    { id: "PED-012", fecha: "2026-11-24", tipoSalida: "Muestra Gratis", cliente: "B2B - CARAMELIZA", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Muestra comercial" },
-    { id: "PED-013", fecha: "2026-11-22", tipoSalida: "Degustación", cliente: "MANUCCI", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Evento degustación" }
-  ],
-  abonos: [
-    { id: "AB-001", fecha: "2026-11-18", cliente: "JABITAS B2B", monto: 37.50, metodo: "Transferencia", ref: "Abono inicial PED-004", pedidosAplicados: "PED-004" }
-  ],
-  cotizaciones: [
-    { id: "COT-001", fecha: "2026-12-10", cliente: "B2B - CAFÉ HISTORIA", items: [{ producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 10, precioUnit: 17.50 }], total: 175.00, estado: "Enviada", notas: "Precio mayorista x10 kg" }
-  ],
-  insumos: [
-    { id: "INS-01", fecha: "2026-09-01", insumo: "Ácido sórbico (0.05%)", unidad: "Gramos (g)", origen: "Préstamo CITE", batch: "Batch 1", ingresado: 54, usado: 54, estado: "Por conciliar", obs: "Confirmar reposición al CITE" },
-    { id: "INS-02", fecha: "2026-09-01", insumo: "Ácido ascórbico (0.05%)", unidad: "Gramos (g)", origen: "Préstamo CITE", batch: "Batch 1", ingresado: 54, usado: 54, estado: "Por conciliar", obs: "Confirmar reposición al CITE" },
-    { id: "INS-03", fecha: "2026-09-01", insumo: "Bolsas bilaminadas 1 kg", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1 y 2", ingresado: 107, usado: 107, estado: "Conciliado", obs: "44 Batch 1 + 63 Batch 2" },
-    { id: "INS-04", fecha: "2026-09-01", insumo: "Bolsas bilaminadas 500 g", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1", ingresado: 71, usado: 71, estado: "Conciliado", obs: "19 Lote 238 + 52 Lote 259" },
-    { id: "INS-05", fecha: "2026-09-16", insumo: "Bolsas bilaminadas 200 g", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1", ingresado: 125, usado: 125, estado: "Conciliado", obs: "Lote 2590101" },
-    { id: "INS-06", fecha: "2026-10-20", insumo: "Etiquetas impresas (1kg/500g/200g)", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1 y 2", ingresado: 303, usado: 303, estado: "Por conciliar", obs: "240 Batch 1 + 63 Batch 2" }
-  ],
-  gastos: [
-    { id: "GAS-01", fecha: "2026-10-09", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002805", categoria: "Maquila / Soporte Productivo", batch: "Batch 1", valorVenta: 190.85, igv: 34.35, total: 225.20, voucher: "Interbank 0559684", estado: "Pagado" },
-    { id: "GAS-02", fecha: "2026-10-09", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002806", categoria: "Ensayos de Laboratorio", batch: "Batch 1", valorVenta: 56.61, igv: 10.19, total: 66.80, voucher: "Interbank 0561754", estado: "Pagado" },
-    { id: "GAS-03", fecha: "2026-10-22", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002822", categoria: "Asistencia Técnica", batch: "General / Legal", valorVenta: 146.53, igv: 26.37, total: 172.90, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-04", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002859", categoria: "Maquila / Soporte Productivo", batch: "Batch 2", valorVenta: 77.62, igv: 13.97, total: 91.59, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-05", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002860", categoria: "Ensayos de Laboratorio", batch: "Batch 2", valorVenta: 56.61, igv: 10.19, total: 66.80, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-06", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002861", categoria: "Maquila / Soporte Productivo", batch: "Batch 2", valorVenta: 22.62, igv: 4.07, total: 26.69, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-07", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002862", categoria: "Ensayos de Laboratorio", batch: "Batch 2", valorVenta: 110.76, igv: 19.94, total: 130.70, voucher: "Interbank", estado: "Pagado" }
-  ],
-  conteoFisico: {
-    "3000101_1 kg": 11,
-    "3000801_1 kg": 19
-  }
+const SHEET_OF = {
+  catalogo: "01_Catalogo_Items",
+  lotes: "02_Planta_CITE_Lotes",
+  salidas: "03_Pedidos_Salidas",
+  abonos: "04_Abonos_B2B",
+  cotizaciones: "05_Cotizaciones_Clientes",
+  insumos: "06_Insumos_CITE",
+  gastos: "07_Gastos_Finanzas",
+  clientes: "09_Clientes"
 };
+const COLLECTIONS = Object.keys(SHEET_OF);
 
 // ============================================================
-// ESTADO DE LA APLICACIÓN
+// ESTADO
 // ============================================================
-let state = loadLocalState();
-let currentMode = "comercial"; // 'comercial' | 'admin'
+let state = { catalogo: [], clientes: [], lotes: [], salidas: [], abonos: [], cotizaciones: [], insumos: [], gastos: [], conteoFisico: {} };
+let currentMode = "comercial";
 let currentTab = "pos";
 let posCart = [];
 let posCliente = "JABITAS B2B";
 let posSearch = "";
 let posCatFilter = "Todos";
 let posTipoSalida = "Venta";
-
-function loadLocalState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(INITIAL_DATA));
-}
-
-function saveLocalState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
+let pendingWrites = 0;
+let lastSnapshot = "";
+let pollTimer = null;
+let loadedOnce = false;
 
 // ============================================================
-// CONEXIÓN CON GOOGLE APPS SCRIPT / SHEETS
+// UTILIDADES
 // ============================================================
-function setSyncStatus(status, text) {
-  const badge = document.getElementById("syncBadge");
-  const label = document.getElementById("syncText");
-  if (!badge || !label) return;
-  label.textContent = text;
-  if (status === "ok") {
-    badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium flex items-center gap-1.5";
-  } else if (status === "loading") {
-    badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium flex items-center gap-1.5";
-  } else {
-    badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-medium flex items-center gap-1.5";
-  }
-}
-
-async function postToSheets(action, payload) {
-  const url = getScriptUrl();
-  if (!url) return;
-  setSyncStatus("loading", "Guardando en Sheets...");
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, data: payload })
-    });
-    if (res.ok) {
-      setSyncStatus("ok", "Guardado en Sheets");
-    } else {
-      setSyncStatus("warn", "Guardado local");
-    }
-  } catch (err) {
-    console.warn("Sync POST warning:", err);
-    setSyncStatus("ok", "Enviado a Sheets");
-  }
-}
-
-async function syncFromSheets() {
-  const url = getScriptUrl();
-  if (!url) return;
-  setSyncStatus("loading", "Sincronizando...");
-  try {
-    const res = await fetch(url + "?action=getAll");
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const json = await res.json();
-    if (json && (json.status === "ok" || json.ok || json.lotes || json.pedidos || json.data)) {
-      const d = json.data || json;
-      if (Array.isArray(d.clientes) && d.clientes.length) state.clientes = d.clientes;
-      if (Array.isArray(d.lotes) && d.lotes.length) state.lotes = d.lotes;
-      if (Array.isArray(d.pedidos) && d.pedidos.length) state.pedidos = d.pedidos;
-      if (Array.isArray(d.abonos) && d.abonos.length) state.abonos = d.abonos;
-      if (Array.isArray(d.cotizaciones) && d.cotizaciones.length) state.cotizaciones = d.cotizaciones;
-      if (Array.isArray(d.insumos) && d.insumos.length) state.insumos = d.insumos;
-      if (Array.isArray(d.gastos) && d.gastos.length) state.gastos = d.gastos;
-      saveLocalState();
-      render();
-      setSyncStatus("ok", "Sheets Sincronizado");
-      showToast("Datos sincronizados con Google Sheets", "ok");
-    } else {
-      setSyncStatus("ok", "Conectado (Local activo)");
-    }
-  } catch (err) {
-    console.warn("Sync GET:", err);
-    setSyncStatus("ok", "Conectado (Modo rápido)");
-  }
-}
-
-// ============================================================
-// CÁLCULOS DE INVENTARIO POR LOTE Y STOCK GENERAL (FEFO)
-// ============================================================
-function getLoteStock(loteNum, presentacion) {
-  const l = state.lotes.find(x => String(x.lote) === String(loteNum));
-  if (!l) return 0;
-  let ingreso = 0;
-  if (presentacion === "1 kg") ingreso = Number(l.ing1kg || 0);
-  if (presentacion === "500 g") ingreso = Number(l.ing500g || 0);
-  if (presentacion === "200 g") ingreso = Number(l.ing200g || 0);
-
-  const salidas = state.pedidos
-    .filter(p => String(p.lote) === String(loteNum) && p.presentacion === presentacion)
-    .reduce((acc, p) => acc + Number(p.cantidad || 0), 0);
-
-  return Math.max(0, ingreso - salidas);
-}
-
-function getAvailableLotesForProduct(producto, presentacion) {
-  return state.lotes
-    .filter(l => l.producto === producto)
-    .map(l => ({
-      lote: l.lote,
-      batch: l.batch,
-      fechaVenc: l.fechaVenc || "2099-12-31",
-      disponible: getLoteStock(l.lote, presentacion)
-    }))
-    .filter(x => x.disponible > 0)
-    .sort((a, b) => a.fechaVenc.localeCompare(b.fechaVenc)); // FEFO: vence primero
-}
-
-function getStockGeneral(producto, presentacion) {
-  return state.lotes
-    .filter(l => l.producto === producto)
-    .reduce((sum, l) => sum + getLoteStock(l.lote, presentacion), 0);
-}
-
-function getClientesDeuda() {
-  const map = {};
-  state.pedidos.forEach(p => {
-    if (p.tipoSalida !== "Venta") return;
-    const deuda = Math.max(0, Number(p.total || 0) - Number(p.pagado || 0));
-    if (deuda > 0.01) {
-      if (!map[p.cliente]) map[p.cliente] = { cliente: p.cliente, pedidos: [], totalDeuda: 0 };
-      map[p.cliente].pedidos.push({ ...p, deuda });
-      map[p.cliente].totalDeuda += deuda;
-    }
-  });
-  return Object.values(map).sort((a, b) => b.totalDeuda - a.totalDeuda);
-}
-
 function fmtMoney(n) {
   return "S/ " + Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function num(v) { return Number(v || 0); }
+function uid(prefix) { return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function jsEsc(s) { return String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
 
 function showToast(msg, type = "ok") {
   const t = document.getElementById("toast");
-  t.innerHTML = `<span>${type === "err" ? "⚠️" : "✅"}</span><span>${msg}</span>`;
+  t.innerHTML = `<span class="${type === 'err' ? 'text-rose-300' : 'text-emerald-300'}">●</span><span>${esc(msg)}</span>`;
   t.classList.remove("hidden");
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
@@ -322,34 +125,188 @@ function openModal(html) {
   b.classList.remove("hidden");
   b.classList.add("flex");
 }
-
 function closeModal() {
   const b = document.getElementById("modalBackdrop");
   b.classList.add("hidden");
   b.classList.remove("flex");
 }
-
-document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+function hasOpenModal() {
+  return !document.getElementById("modalBackdrop").classList.contains("hidden");
+}
+document.getElementById("modalBackdrop").addEventListener("click", e => {
   if (e.target.id === "modalBackdrop") closeModal();
 });
+
+function setSyncStatus(status, text) {
+  const badge = document.getElementById("syncBadge");
+  const label = document.getElementById("syncText");
+  if (!badge || !label) return;
+  label.textContent = text;
+  const dot = badge.querySelector("span");
+  if (status === "ok") {
+    badge.className = "text-xs px-2.5 py-1 rounded-md badge-ok flex items-center gap-1.5";
+    if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-600";
+  } else if (status === "loading") {
+    badge.className = "text-xs px-2.5 py-1 rounded-md badge-warn flex items-center gap-1.5";
+    if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-amber-600";
+  } else {
+    badge.className = "text-xs px-2.5 py-1 rounded-md badge-danger flex items-center gap-1.5";
+    if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-rose-700";
+  }
+}
+
+// ============================================================
+// SINCRONIZACIÓN EN TIEMPO REAL CON GOOGLE SHEETS
+// ============================================================
+function snapshotOf(d) {
+  return JSON.stringify([...COLLECTIONS.map(k => d[k] || []), d.conteoFisico || {}]);
+}
+
+function userIsTyping() {
+  const a = document.activeElement;
+  return a && (a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("mainContainer").contains(a);
+}
+
+function refreshScreen() {
+  if (pendingWrites === 0 && !hasOpenModal() && !userIsTyping()) render();
+}
+
+function applyServerData(d) {
+  const snap = snapshotOf(d);
+  if (snap === lastSnapshot) return;
+  lastSnapshot = snap;
+  COLLECTIONS.forEach(k => { state[k] = Array.isArray(d[k]) ? d[k] : []; });
+  state.conteoFisico = d.conteoFisico || {};
+  refreshScreen();
+}
+
+async function sendToServer(action, payload) {
+  const res = await fetch(getScriptUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, payload })
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const json = await res.json();
+  if (json.status !== "ok") throw new Error(json.message || "Error");
+  return json;
+}
+
+function saveRecord(collection, obj) {
+  const sheet = SHEET_OF[collection];
+  pendingWrites++;
+  setSyncStatus("loading", "Guardando...");
+  return sendToServer("upsertRow", { sheet, id: obj.id, obj })
+    .then(() => setSyncStatus("ok", "En vivo"))
+    .catch(err => { console.warn(err); setSyncStatus("err", "No guardado en la nube"); showToast("No se pudo guardar en la nube", "err"); })
+    .finally(() => { pendingWrites--; refreshScreen(); pollNow(); });
+}
+
+function deleteRecord(collection, id) {
+  const sheet = SHEET_OF[collection];
+  pendingWrites++;
+  setSyncStatus("loading", "Eliminando...");
+  return sendToServer("deleteRow", { sheet, id })
+    .then(() => setSyncStatus("ok", "En vivo"))
+    .catch(err => { console.warn(err); setSyncStatus("err", "Error al eliminar"); })
+    .finally(() => { pendingWrites--; refreshScreen(); pollNow(); });
+}
+
+function saveConteo(key, valor) {
+  pendingWrites++;
+  return sendToServer("saveConteoFisico", { key, valor })
+    .catch(err => console.warn(err))
+    .finally(() => { pendingWrites--; pollNow(); });
+}
+
+async function pollNow() {
+  if (!getScriptUrl() || pendingWrites > 0) return;
+  try {
+    const res = await fetch(getScriptUrl() + "?action=getAll", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const json = await res.json();
+    if (json.status !== "ok") throw new Error(json.message);
+    applyServerData(json.data || {});
+    if (!loadedOnce) { loadedOnce = true; render(); }
+    setSyncStatus("ok", "En vivo");
+  } catch (err) {
+    console.warn("Poll:", err);
+    setSyncStatus("err", "Sin conexión");
+  }
+}
+
+function startRealtime() {
+  pollNow();
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (!document.hidden) pollNow(); }, POLL_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollNow(); });
+}
+
+// ============================================================
+// CÁLCULOS DE INVENTARIO
+// ============================================================
+function ingresoLote(lote, presentacion) {
+  if (presentacion === "1 kg") return num(lote.desp1kg);
+  if (presentacion === "500 g") return num(lote.desp500g);
+  if (presentacion === "200 g") return num(lote.desp200g);
+  return 0;
+}
+
+function salidasLote(loteNum, presentacion) {
+  return state.salidas
+    .filter(s => String(s.lote) === String(loteNum) && s.presentacion === presentacion)
+    .reduce((acc, s) => acc + num(s.cantidad), 0);
+}
+
+function getLoteStock(loteNum, presentacion) {
+  const l = state.lotes.find(x => String(x.lote) === String(loteNum));
+  if (!l) return 0;
+  return Math.max(0, ingresoLote(l, presentacion) - salidasLote(loteNum, presentacion));
+}
+
+function getAvailableLotesForProduct(producto, presentacion) {
+  return state.lotes
+    .filter(l => l.producto === producto)
+    .map(l => ({ lote: l.lote, batch: l.batch, fechaVenc: l.fechaVenc || "2099-12-31", disponible: getLoteStock(l.lote, presentacion) }))
+    .filter(x => x.disponible > 0)
+    .sort((a, b) => String(a.fechaVenc).localeCompare(String(b.fechaVenc)));
+}
+
+function getStockGeneral(producto, presentacion) {
+  return state.lotes.filter(l => l.producto === producto).reduce((s, l) => s + getLoteStock(l.lote, presentacion), 0);
+}
+
+function getClientesDeuda() {
+  const map = {};
+  state.salidas.forEach(s => {
+    if (s.tipo !== "Venta") return;
+    const deuda = Math.max(0, num(s.total) - num(s.pagado));
+    if (deuda > 0.01) {
+      if (!map[s.cliente]) map[s.cliente] = { cliente: s.cliente, pedidos: [], totalDeuda: 0 };
+      map[s.cliente].pedidos.push({ ...s, deuda });
+      map[s.cliente].totalDeuda += deuda;
+    }
+  });
+  return Object.values(map).sort((a, b) => b.totalDeuda - a.totalDeuda);
+}
 
 // ============================================================
 // NAVEGACIÓN
 // ============================================================
 const TABS = {
   comercial: [
-    { id: "pos", label: "⚡ Venta Rápida" },
-    { id: "cobranzas", label: "💳 Cuentas por Cobrar" },
-    { id: "clientes", label: "👥 Clientes" },
-    { id: "cotizaciones", label: "📄 Cotizaciones" },
-    { id: "historial", label: "🧾 Historial Ventas" }
+    { id: "pos", label: "Venta rápida" },
+    { id: "cobranzas", label: "Cuentas por cobrar" },
+    { id: "clientes", label: "Clientes" },
+    { id: "cotizaciones", label: "Cotizaciones" },
+    { id: "historial", label: "Historial" }
   ],
   admin: [
-    { id: "stock", label: "📦 Stock Bien Food" },
-    { id: "cite", label: "🏭 Planta CITE (Lotes)" },
-    { id: "insumos", label: "🧪 Insumos & Préstamos" },
-    { id: "gastos", label: "💰 Gastos & Finanzas" },
-    { id: "config", label: "🔗 Conexión Sheets" }
+    { id: "stock", label: "Stock Bien Food" },
+    { id: "cite", label: "Planta CITE (lotes)" },
+    { id: "insumos", label: "Insumos y préstamos" },
+    { id: "gastos", label: "Gastos y finanzas" },
+    { id: "config", label: "Conexión" }
   ]
 };
 
@@ -357,188 +314,161 @@ function switchMode(mode) {
   currentMode = mode;
   currentTab = TABS[mode][0].id;
   document.getElementById("btnModeComercial").className = mode === "comercial"
-    ? "mode-active px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5"
-    : "text-slate-300 hover:text-white px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5";
+    ? "mode-active px-4 py-1.5 rounded-md text-sm font-medium transition"
+    : "text-stone-500 hover:text-stone-800 px-4 py-1.5 rounded-md text-sm font-medium transition";
   document.getElementById("btnModeAdmin").className = mode === "admin"
-    ? "mode-active px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5"
-    : "text-slate-300 hover:text-white px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5";
+    ? "mode-active px-4 py-1.5 rounded-md text-sm font-medium transition"
+    : "text-stone-500 hover:text-stone-800 px-4 py-1.5 rounded-md text-sm font-medium transition";
   render();
 }
 
-function switchTab(tab) {
-  currentTab = tab;
-  render();
-}
+function switchTab(tab) { currentTab = tab; render(); }
 
 function renderSubNav() {
   const deudasCount = getClientesDeuda().length;
-  const html = TABS[currentMode].map(t => {
+  document.getElementById("subNavContainer").innerHTML = TABS[currentMode].map(t => {
     const badge = (t.id === "cobranzas" && deudasCount > 0)
-      ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">${deudasCount}</span>`
-      : "";
-    return `<button onclick="switchTab('${t.id}')" class="px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap transition ${currentTab === t.id ? 'tab-active' : 'hover:bg-slate-200/70 text-slate-600'}">${t.label}${badge}</button>`;
+      ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded bg-stone-200 text-stone-700 font-semibold">${deudasCount}</span>` : "";
+    return `<button onclick="switchTab('${t.id}')" class="px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition border-b-2 ${currentTab === t.id ? 'border-slate-600 text-slate-900 tab-active' : 'border-transparent text-stone-500 hover:text-stone-800'}">${t.label}${badge}</button>`;
   }).join("");
-  document.getElementById("subNavContainer").innerHTML = html;
 }
 
 function render() {
   renderSubNav();
-  const c = document.getElementById("mainContainer");
-  if (currentTab === "pos") c.innerHTML = renderPOS();
-  else if (currentTab === "cobranzas") c.innerHTML = renderCobranzas();
-  else if (currentTab === "clientes") c.innerHTML = renderClientes();
-  else if (currentTab === "cotizaciones") c.innerHTML = renderCotizaciones();
-  else if (currentTab === "historial") c.innerHTML = renderHistorial();
-  else if (currentTab === "stock") c.innerHTML = renderStock();
-  else if (currentTab === "cite") c.innerHTML = renderCITE();
-  else if (currentTab === "insumos") c.innerHTML = renderInsumos();
-  else if (currentTab === "gastos") c.innerHTML = renderGastos();
-  else if (currentTab === "config") c.innerHTML = renderConfig();
+  const views = {
+    pos: renderPOS, cobranzas: renderCobranzas, clientes: renderClientes,
+    cotizaciones: renderCotizaciones, historial: renderHistorial,
+    stock: renderStock, cite: renderCITE, insumos: renderInsumos,
+    gastos: renderGastos, config: renderConfig
+  };
+  document.getElementById("mainContainer").innerHTML = (views[currentTab] || renderPOS)();
 }
 
 // ============================================================
-// 1. VENTA RÁPIDA (POS ESTILO MODERNO)
+// 1. VENTA RÁPIDA
 // ============================================================
-function renderPOS() {
-  const totalCart = posCart.reduce((s, item) => s + (posTipoSalida === "Venta" ? item.precioUnit * item.cantidad : 0), 0);
-  const totalUnits = posCart.reduce((s, item) => s + item.cantidad, 0);
+function focusPosSearch() {
+  const el = document.getElementById("posSearchInput");
+  if (el) { el.focus(); const v = el.value; el.setSelectionRange(v.length, v.length); }
+}
 
-  const clienteObj = state.clientes.find(c => c.nombre === posCliente);
+function renderPOS() {
+  const totalCart = posCart.reduce((s, i) => s + (posTipoSalida === "Venta" ? i.precioUnit * i.cantidad : 0), 0);
+  const totalUnits = posCart.reduce((s, i) => s + i.cantidad, 0);
   const clienteDeudaObj = getClientesDeuda().find(d => d.cliente === posCliente);
 
   const filteredCatalog = state.catalogo.filter(item => {
     const matchCat = posCatFilter === "Todos" || item.categoria === posCatFilter;
-    const text = (item.nombreMostrar || (item.producto + " " + item.presentacion)).toLowerCase();
-    const matchSearch = !posSearch || text.includes(posSearch.toLowerCase());
-    return matchCat && matchSearch;
+    const text = (item.nombre || "").toLowerCase();
+    return matchCat && (!posSearch || text.includes(posSearch.toLowerCase()));
   });
 
   const cartHtml = posCart.length === 0
-    ? `<div class="py-16 text-center text-slate-400">
-         <div class="text-4xl mb-2">🛒</div>
-         <div class="font-semibold text-sm">Ticket vacío</div>
-         <div class="text-xs mt-1">Haz clic en los productos de la derecha para agregar</div>
+    ? `<div class="py-16 text-center text-stone-400">
+         <div class="text-sm font-medium text-stone-600">Ticket vacío</div>
+         <div class="text-xs mt-1">Selecciona productos de la lista para agregarlos</div>
        </div>`
     : posCart.map((item, idx) => {
         const lotesDisp = getAvailableLotesForProduct(item.producto, item.presentacion);
-        const optionsLotes = lotesDisp.length
-          ? lotesDisp.map(l => `<option value="${l.lote}" ${String(l.lote) === String(item.lote) ? "selected" : ""}>Lote ${l.lote} (${l.batch} • ${l.disponible} disp)</option>`).join("")
-          : `<option value="${item.lote || 'SIN-STOCK'}">Sin stock en lote (revisar)</option>`;
-        const precioMostrar = posTipoSalida === "Venta" ? item.precioUnit : 0;
+        const opts = lotesDisp.length
+          ? lotesDisp.map(l => `<option value="${esc(l.lote)}" ${String(l.lote) === String(item.lote) ? "selected" : ""}>Lote ${esc(l.lote)} (${esc(l.batch)} · ${l.disponible} disp.)</option>`).join("")
+          : `<option value="${esc(item.lote)}">Sin stock en lote (revisar)</option>`;
+        const pm = posTipoSalida === "Venta" ? item.precioUnit : 0;
         return `
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <div class="p-3.5 bg-white border border-stone-200 rounded-lg space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="font-bold text-xs md:text-sm text-slate-800">${item.nombreMostrar || item.producto}</div>
-                <div class="text-[11px] text-slate-500 font-medium">${item.presentacion} • ${fmtMoney(precioMostrar)} c/u</div>
+                <div class="font-medium text-sm text-slate-800">${esc(item.nombreMostrar)}</div>
+                <div class="text-xs text-stone-500">${esc(item.presentacion)} · ${fmtMoney(pm)} c/u</div>
               </div>
-              <button onclick="removeFromCart(${idx})" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-1.5">✕</button>
+              <button onclick="removeFromCart(${idx})" class="text-stone-400 hover:text-rose-700 text-xs px-1">Quitar</button>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
-                <button onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-md hover:bg-slate-100 font-bold text-slate-700">−</button>
-                <input type="number" min="1" value="${item.cantidad}" onchange="setCartQty(${idx}, this.value)" class="w-11 text-center text-xs font-bold outline-none" />
-                <button onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-md hover:bg-slate-100 font-bold text-slate-700">+</button>
+              <div class="flex items-center border border-stone-200 rounded-md overflow-hidden">
+                <button onclick="updateCartQty(${idx}, -1)" class="w-8 h-8 hover:bg-stone-100 text-stone-600">−</button>
+                <input type="number" min="1" value="${item.cantidad}" onchange="setCartQty(${idx}, this.value)" class="w-12 text-center text-sm outline-none" />
+                <button onclick="updateCartQty(${idx}, 1)" class="w-8 h-8 hover:bg-stone-100 text-stone-600">+</button>
               </div>
-              <div class="font-extrabold text-sm text-slate-900">${fmtMoney(precioMostrar * item.cantidad)}</div>
+              <div class="font-semibold text-sm text-slate-900">${fmtMoney(pm * item.cantidad)}</div>
             </div>
-            <div class="flex items-center gap-1.5 text-[11px]">
-              <span class="text-slate-500 font-semibold">Sacar de:</span>
-              <select onchange="setCartLote(${idx}, this.value)" class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700">
-                ${optionsLotes}
-              </select>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-stone-500">Sacar de</span>
+              <select onchange="setCartLote(${idx}, this.value)" class="flex-1 bg-white border border-stone-200 rounded-md px-2 py-1.5 text-xs text-slate-700">${opts}</select>
             </div>
           </div>`;
       }).join("");
 
   const cardsHtml = filteredCatalog.map(item => {
     const stockReal = getStockGeneral(item.producto, item.presentacion);
-    const dispLabel = item.esPack ? Math.floor(stockReal / 10) + " packs" : stockReal + " und";
-    const sinStock = item.esPack ? stockReal < 10 : stockReal <= 0;
-    const isPast = item.producto.includes("sin semilla");
+    const esPack = item.categoria === "Packs";
+    const dispLabel = esPack ? Math.floor(stockReal / 10) + " packs" : stockReal + " und";
+    const sinStock = esPack ? stockReal < 10 : stockReal <= 0;
+    const isPast = String(item.producto).includes("Sin Semilla");
     return `
-      <button onclick="addToCart('${item.id}')" class="text-left bg-white hover:border-orange-400 hover:shadow-md border border-slate-200 rounded-2xl p-3.5 transition flex flex-col justify-between gap-2 group relative ${sinStock ? 'opacity-65' : ''}">
+      <button onclick="addToCart('${esc(item.id)}')" class="text-left bg-white hover:border-stone-400 border border-stone-200 rounded-lg p-4 transition flex flex-col justify-between gap-3 ${sinStock ? 'opacity-60' : ''}">
         <div class="flex items-start justify-between gap-2">
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isPast ? 'bg-amber-100 text-amber-800' : 'bg-orange-100 text-orange-800'}">
-            ${item.esPack ? 'PACK 10 KG' : item.presentacion.toUpperCase()}
-          </span>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${sinStock ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-            ${dispLabel}
-          </span>
+          <span class="text-[11px] font-medium text-stone-500 uppercase tracking-wide">${esPack ? 'Pack 10 kg' : esc(item.presentacion)}</span>
+          <span class="text-[11px] ${sinStock ? 'text-rose-700' : 'text-stone-500'}">${dispLabel}</span>
         </div>
         <div>
-          <div class="font-bold text-sm text-slate-800 group-hover:text-orange-600 leading-snug">
-            ${item.nombreMostrar || item.producto}
-          </div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${isPast ? 'Pasteurizada • Sin semilla' : 'Congelada • Con semilla'}</div>
+          <div class="font-medium text-sm text-slate-800 leading-snug">${esc(item.nombre)}</div>
+          <div class="text-xs text-stone-500 mt-0.5">${isPast ? 'Pasteurizada · sin semilla' : 'Congelada · con semilla'}</div>
         </div>
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-          <span class="text-base font-extrabold text-slate-900">${fmtMoney(item.precio)}</span>
-          <span class="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 group-hover:bg-orange-600 group-hover:text-white flex items-center justify-center font-bold text-sm transition">+</span>
+        <div class="flex items-center justify-between pt-2.5 border-t border-stone-100">
+          <span class="text-base font-semibold text-slate-900">${fmtMoney(item.precioMin)}</span>
+          <span class="text-xs text-stone-500">Agregar</span>
         </div>
       </button>`;
   }).join("");
 
   return `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- PANEL IZQUIERDO: TICKET / CARRITO -->
-      <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-        <div class="p-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-xl border border-stone-200 overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-stone-200 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Cliente</span>
-            <button onclick="openNewClientModal(true)" class="text-xs font-bold text-orange-600 hover:text-orange-700">+ Nuevo Cliente</button>
+            <span class="text-xs font-medium text-stone-500 uppercase tracking-wide">Cliente</span>
+            <button onclick="openNewClientModal(true)" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Nuevo cliente</button>
           </div>
-          <select onchange="posCliente=this.value; render();" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800">
-            ${state.clientes.map(c => `<option value="${c.nombre}" ${c.nombre === posCliente ? "selected" : ""}>${c.nombre} ${c.diasCredito > 0 ? `(Crédito ${c.diasCredito}d)` : ""}</option>`).join("")}
+          <select onchange="posCliente=this.value; render();" class="w-full bg-white border border-stone-200 rounded-md px-3 py-2 text-sm text-slate-800">
+            ${state.clientes.map(c => `<option value="${esc(c.nombre)}" ${c.nombre === posCliente ? "selected" : ""}>${esc(c.nombre)}${num(c.diasCredito) > 0 ? ` (crédito ${c.diasCredito} d)` : ""}</option>`).join("")}
           </select>
           ${clienteDeudaObj ? `
-            <div class="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-lg">
-              <span>⚠️ Tiene <b>${clienteDeudaObj.pedidos.length} pedido(s)</b> por cobrar</span>
-              <span class="font-extrabold">${fmtMoney(clienteDeudaObj.totalDeuda)}</span>
+            <div class="flex items-center justify-between text-xs bg-stone-50 border border-stone-200 text-stone-700 px-3 py-2 rounded-md">
+              <span>Tiene ${clienteDeudaObj.pedidos.length} pedido(s) por cobrar</span>
+              <span class="font-semibold">${fmtMoney(clienteDeudaObj.totalDeuda)}</span>
             </div>` : ""}
           <div class="grid grid-cols-4 gap-1 pt-1">
             ${["Venta", "Muestra Gratis", "Degustación", "Merma"].map(t => `
-              <button onclick="posTipoSalida='${t}'; render();" class="py-1.5 rounded-lg text-[11px] font-bold border transition ${posTipoSalida === t ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${t === 'Muestra Gratis' ? 'Muestra' : t}</button>
+              <button onclick="posTipoSalida='${t}'; render();" class="py-1.5 rounded-md text-xs border transition ${posTipoSalida === t ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'}">${t === 'Muestra Gratis' ? 'Muestra' : t}</button>
             `).join("")}
           </div>
         </div>
-
-        <div class="p-3.5 space-y-2.5 max-h-[420px] overflow-y-auto scrollbar-thin">
-          ${cartHtml}
-        </div>
-
-        <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
-          <div class="flex items-center justify-between text-xs text-slate-500">
-            <span>Ítems en ticket: <b>${totalUnits}</b></span>
-            ${posCart.length ? `<button onclick="posCart=[]; render();" class="text-rose-600 hover:underline font-semibold">Limpiar</button>` : ""}
+        <div class="p-4 space-y-2.5 max-h-[420px] overflow-y-auto scrollbar-thin bg-stone-50/50">${cartHtml}</div>
+        <div class="p-4 border-t border-stone-200 space-y-3">
+          <div class="flex items-center justify-between text-xs text-stone-500">
+            <span>Ítems: ${totalUnits}</span>
+            ${posCart.length ? `<button onclick="posCart=[]; render();" class="text-stone-500 hover:text-rose-700 underline underline-offset-2">Limpiar</button>` : ""}
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-sm font-bold text-slate-700">TOTAL A COBRAR</span>
-            <span class="text-2xl font-extrabold text-slate-900">${fmtMoney(totalCart)}</span>
+            <span class="text-sm text-stone-600">Total</span>
+            <span class="text-xl font-semibold text-slate-900">${fmtMoney(totalCart)}</span>
           </div>
-          <button onclick="openCheckoutModal()" ${posCart.length === 0 ? "disabled" : ""} class="w-full py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md transition ${posCart.length === 0 ? 'bg-slate-300 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600'}">
-            ${posTipoSalida === "Venta" ? "💳 PEDIR / COBRAR (" + fmtMoney(totalCart) + ")" : "📦 REGISTRAR " + posTipoSalida.toUpperCase()}
+          <button onclick="openCheckoutModal()" ${posCart.length === 0 ? "disabled" : ""} class="w-full py-2.5 rounded-md text-sm font-medium transition ${posCart.length === 0 ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'btn-primary'}">
+            ${posTipoSalida === "Venta" ? "Cobrar " + fmtMoney(totalCart) : "Registrar " + posTipoSalida}
           </button>
         </div>
       </div>
 
-      <!-- PANEL DERECHO: BUSCADOR Y PRODUCTOS -->
-      <div class="lg:col-span-7 xl:col-span-8 space-y-3.5">
-        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div class="relative flex-1">
-            <span class="absolute left-3 top-2.5 text-slate-400">🔍</span>
-            <input type="text" value="${posSearch}" oninput="posSearch=this.value; render();" placeholder="Buscar pulpa o gramaje (ej. pasteurizada, semilla, 500 g)..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-orange-400" />
-          </div>
-          <div class="flex items-center gap-1.5 overflow-x-auto">
+      <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+        <div class="bg-white p-3 rounded-xl border border-stone-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input id="posSearchInput" type="text" value="${esc(posSearch)}" oninput="posSearch=this.value; render(); focusPosSearch();" placeholder="Buscar producto o gramaje..." class="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-md text-sm outline-none focus:border-stone-400" />
+          <div class="flex items-center gap-1 overflow-x-auto">
             ${["Todos", "1 kg", "500 g", "200 g", "Packs"].map(cat => `
-              <button onclick="posCatFilter='${cat}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${posCatFilter === cat ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${cat}</button>
+              <button onclick="posCatFilter='${cat}'; render();" class="px-3 py-1.5 rounded-md text-xs whitespace-nowrap transition ${posCatFilter === cat ? 'bg-slate-700 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">${cat}</button>
             `).join("")}
           </div>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-          ${cardsHtml}
-        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${cardsHtml}</div>
       </div>
     </div>`;
 }
@@ -547,121 +477,95 @@ function addToCart(catId) {
   const item = state.catalogo.find(c => c.id === catId);
   if (!item) return;
   const lotes = getAvailableLotesForProduct(item.producto, item.presentacion);
-  const defaultLote = lotes.length ? lotes[0].lote : (state.lotes.find(l => l.producto === item.producto)?.lote || "3000101");
-
+  const defaultLote = lotes.length ? lotes[0].lote : (state.lotes.find(l => l.producto === item.producto)?.lote || "");
   const existing = posCart.find(x => x.catId === catId && x.lote === defaultLote);
-  if (existing) {
-    existing.cantidad += 1;
-  } else {
-    posCart.push({
-      catId: item.id,
-      producto: item.producto,
-      nombreMostrar: item.nombreMostrar || item.producto,
-      presentacion: item.presentacion,
-      esPack: !!item.esPack,
-      unidadesPack: item.unidadesPack || 1,
-      precioUnit: item.precio,
-      cantidad: 1,
-      lote: defaultLote
-    });
-  }
+  if (existing) existing.cantidad += 1;
+  else posCart.push({
+    catId: item.id,
+    producto: item.producto,
+    nombreMostrar: item.nombre,
+    presentacion: item.presentacion,
+    unidadesDescuento: num(item.unidadesDescuento) || 1,
+    precioUnit: num(item.precioMin),
+    cantidad: 1,
+    lote: defaultLote
+  });
   render();
 }
-
 function updateCartQty(idx, delta) {
   posCart[idx].cantidad += delta;
   if (posCart[idx].cantidad <= 0) posCart.splice(idx, 1);
   render();
 }
-
-function setCartQty(idx, val) {
-  const n = Math.max(1, parseInt(val || 1, 10));
-  posCart[idx].cantidad = n;
-  render();
-}
-
-function setCartLote(idx, lote) {
-  posCart[idx].lote = lote;
-}
-
-function removeFromCart(idx) {
-  posCart.splice(idx, 1);
-  render();
-}
+function setCartQty(idx, val) { posCart[idx].cantidad = Math.max(1, parseInt(val || 1, 10)); render(); }
+function setCartLote(idx, lote) { posCart[idx].lote = lote; }
+function removeFromCart(idx) { posCart.splice(idx, 1); render(); }
 
 function openCheckoutModal() {
   if (posCart.length === 0) return;
   const total = posCart.reduce((s, i) => s + (posTipoSalida === "Venta" ? i.precioUnit * i.cantidad : 0), 0);
   const cli = state.clientes.find(c => c.nombre === posCliente);
-  const defaultMetodo = (posTipoSalida !== "Venta") ? "Cortesía" : (cli && cli.diasCredito > 0 ? "Crédito" : "Yape / Plin");
-  const defaultDoc = (cli && cli.diasCredito > 0) ? "Factura" : "Boleta";
+  const defaultMetodo = posTipoSalida !== "Venta" ? "Cortesía" : (cli && num(cli.diasCredito) > 0 ? "Crédito" : "Yape / Plin");
+  const defaultDoc = (cli && num(cli.diasCredito) > 0) ? "Factura" : "Boleta";
 
   openModal(`
-    <div class="p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
         <div>
-          <h3 class="font-extrabold text-lg text-slate-900">${posTipoSalida === "Venta" ? "Finalizar Venta / Despacho" : "Confirmar " + posTipoSalida}</h3>
-          <p class="text-xs text-slate-500">Cliente: <b class="text-slate-800">${posCliente}</b></p>
+          <h3 class="font-semibold text-base text-slate-900">${posTipoSalida === "Venta" ? "Finalizar venta" : "Confirmar " + posTipoSalida}</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Cliente: ${esc(posCliente)}</p>
         </div>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
-
-      <div class="bg-slate-50 rounded-xl p-3.5 flex items-center justify-between">
-        <span class="text-xs font-bold text-slate-500 uppercase">Total Pedido</span>
-        <span class="text-2xl font-extrabold text-slate-900">${fmtMoney(total)}</span>
+      <div class="bg-stone-50 rounded-lg p-4 flex items-center justify-between">
+        <span class="text-xs text-stone-500">Total del pedido</span>
+        <span class="text-xl font-semibold text-slate-900">${fmtMoney(total)}</span>
       </div>
 
       ${posTipoSalida === "Venta" ? `
-      <div class="space-y-3">
+      <div class="space-y-4">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1.5">Comprobante</label>
+          <label class="text-xs font-medium text-stone-600 block mb-2">Comprobante</label>
           <div class="grid grid-cols-3 gap-2">
             ${["Factura", "Boleta", "Nota de Venta"].map(d => `
-              <button type="button" onclick="selectChkDoc('${d}')" id="chkDoc_${d}" class="chk-doc-btn py-2 rounded-xl text-xs font-bold border ${d === defaultDoc ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${d}</button>
+              <button type="button" onclick="selectChkDoc('${d}')" id="chkDoc_${d}" class="chk-doc-btn py-2 rounded-md text-xs border ${d === defaultDoc ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-stone-600 border-stone-200'}">${d}</button>
             `).join("")}
           </div>
           <input type="hidden" id="chkDocVal" value="${defaultDoc}" />
         </div>
-
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1.5">Forma de Pago</label>
+          <label class="text-xs font-medium text-stone-600 block mb-2">Forma de pago</label>
           <div class="grid grid-cols-2 gap-2">
             ${["Efectivo", "Yape / Plin", "Transferencia", "Crédito"].map(m => `
-              <button type="button" onclick="selectChkMetodo('${m}', ${total})" id="chkMet_${m}" class="chk-met-btn py-2.5 px-3 rounded-xl text-xs font-bold border text-left flex items-center justify-between ${m === defaultMetodo ? (m === 'Crédito' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-emerald-600 text-white border-emerald-600') : 'bg-white text-slate-700 border-slate-200'}">
-                <span>${m === "Crédito" ? "⏳ Crédito (Paga después)" : m}</span>
-              </button>
+              <button type="button" onclick="selectChkMetodo('${m}', ${total})" id="chkMet_${m}" class="chk-met-btn py-2 px-3 rounded-md text-xs border text-left ${m === defaultMetodo ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-stone-700 border-stone-200'}">${m === "Crédito" ? "Crédito (paga después)" : m}</button>
             `).join("")}
           </div>
           <input type="hidden" id="chkMetodoVal" value="${defaultMetodo}" />
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Monto Pagado Hoy (S/)</label>
-            <input id="chkPagado" type="number" step="0.01" min="0" max="${total}" value="${defaultMetodo === 'Crédito' ? '0.00' : total.toFixed(2)}" oninput="updateChkSaldo(${total})" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Monto pagado hoy (S/)</label>
+            <input id="chkPagado" type="number" step="0.01" min="0" max="${total}" value="${defaultMetodo === 'Crédito' ? '0.00' : total.toFixed(2)}" oninput="updateChkSaldo(${total})" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Queda por Cobrar (B2B)</label>
-            <div id="chkSaldoLabel" class="w-full bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 text-sm font-extrabold">
-              ${fmtMoney(defaultMetodo === 'Crédito' ? total : 0)}
-            </div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Saldo por cobrar</label>
+            <div id="chkSaldoLabel" class="w-full bg-stone-50 border border-stone-200 text-stone-800 rounded-md px-3 py-2 text-sm font-medium">${fmtMoney(defaultMetodo === 'Crédito' ? total : 0)}</div>
           </div>
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">N° Comprobante (opcional)</label>
-            <input id="chkComp" type="text" placeholder="Ej. F001-015 o Pendiente" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">N° comprobante (opcional)</label>
+            <input id="chkComp" type="text" placeholder="Ej. F001-0050" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Fecha</label>
-            <input id="chkFecha" type="date" value="${todayStr()}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
+            <input id="chkFecha" type="date" value="${todayStr()}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
           </div>
         </div>
       </div>` : `
       <div>
-        <label class="text-xs font-bold text-slate-600 block mb-1">Fecha</label>
-        <input id="chkFecha" type="date" value="${todayStr()}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
+        <input id="chkFecha" type="date" value="${todayStr()}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
         <input type="hidden" id="chkDocVal" value="Sin Doc" />
         <input type="hidden" id="chkMetodoVal" value="Cortesía" />
         <input type="hidden" id="chkPagado" value="0" />
@@ -669,22 +573,21 @@ function openCheckoutModal() {
       </div>`}
 
       <div>
-        <label class="text-xs font-bold text-slate-600 block mb-1">Observación / Nota</label>
-        <input id="chkObs" type="text" placeholder="Ej. Entrega en almacén, paga en 15 días..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">Observación</label>
+        <input id="chkObs" type="text" placeholder="Ej. Entrega en almacén" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
       </div>
 
-      <button id="btnConfirmCheckout" onclick="confirmCheckout(${total})" class="w-full py-3.5 rounded-xl font-extrabold text-sm text-white shadow-lg transition ${defaultMetodo === 'Crédito' ? 'bg-amber-500 hover:bg-amber-600 text-slate-950' : 'bg-emerald-600 hover:bg-emerald-700'}">
-        ${posTipoSalida !== "Venta" ? "CONFIRMAR SALIDA Y DESCONTAR STOCK" : (defaultMetodo === "Crédito" ? "⏳ DESPACHAR A CRÉDITO (SUMAR A DEUDA)" : "✅ FINALIZAR PAGO Y DESCONTAR STOCK")}
+      <button id="btnConfirmCheckout" onclick="confirmCheckout()" class="w-full py-2.5 rounded-md text-sm font-medium transition ${defaultMetodo === 'Crédito' ? 'bg-stone-600 hover:bg-stone-700 text-white' : 'btn-primary'}">
+        ${posTipoSalida !== "Venta" ? "Confirmar salida y descontar stock" : (defaultMetodo === "Crédito" ? "Despachar a crédito" : "Finalizar pago y descontar stock")}
       </button>
-    </div>
-  `);
+    </div>`);
 }
 
 function selectChkDoc(doc) {
   document.getElementById("chkDocVal").value = doc;
   document.querySelectorAll(".chk-doc-btn").forEach(b => {
     const active = b.id === "chkDoc_" + doc;
-    b.className = `chk-doc-btn py-2 rounded-xl text-xs font-bold border ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}`;
+    b.className = `chk-doc-btn py-2 rounded-md text-xs border ${active ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-stone-600 border-stone-200'}`;
   });
 }
 
@@ -692,10 +595,9 @@ function selectChkMetodo(met, total) {
   document.getElementById("chkMetodoVal").value = met;
   document.querySelectorAll(".chk-met-btn").forEach(b => {
     const active = b.id === "chkMet_" + met;
-    b.className = `chk-met-btn py-2.5 px-3 rounded-xl text-xs font-bold border text-left flex items-center justify-between ${active ? (met === 'Crédito' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-emerald-600 text-white border-emerald-600') : 'bg-white text-slate-700 border-slate-200'}`;
+    b.className = `chk-met-btn py-2 px-3 rounded-md text-xs border text-left ${active ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-stone-700 border-stone-200'}`;
   });
-  const inp = document.getElementById("chkPagado");
-  inp.value = met === "Crédito" ? "0.00" : total.toFixed(2);
+  document.getElementById("chkPagado").value = met === "Crédito" ? "0.00" : total.toFixed(2);
   updateChkSaldo(total);
 }
 
@@ -705,170 +607,149 @@ function updateChkSaldo(total) {
   document.getElementById("chkSaldoLabel").textContent = fmtMoney(saldo);
   const btn = document.getElementById("btnConfirmCheckout");
   if (saldo > 0.01) {
-    btn.className = "w-full py-3.5 rounded-xl font-extrabold text-sm bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-lg transition";
-    btn.textContent = pag > 0 ? `⏳ REGISTRAR ABONO (${fmtMoney(pag)}) Y SALDO A CRÉDITO` : "⏳ DESPACHAR A CRÉDITO (SUMAR A DEUDA)";
+    btn.className = "w-full py-2.5 rounded-md text-sm font-medium bg-stone-600 hover:bg-stone-700 text-white transition";
+    btn.textContent = pag > 0 ? `Registrar abono (${fmtMoney(pag)}) y saldo a crédito` : "Despachar a crédito";
   } else {
-    btn.className = "w-full py-3.5 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg transition";
-    btn.textContent = "✅ FINALIZAR PAGO Y DESCONTAR STOCK";
+    btn.className = "w-full py-2.5 rounded-md text-sm font-medium btn-primary transition";
+    btn.textContent = "Finalizar pago y descontar stock";
   }
 }
 
-async function confirmCheckout(total) {
+function confirmCheckout() {
   const fecha = document.getElementById("chkFecha").value || todayStr();
-  const docTipo = document.getElementById("chkDocVal").value;
-  const metodoPago = document.getElementById("chkMetodoVal").value;
-  const comp = document.getElementById("chkComp").value || (metodoPago === "Crédito" ? "Pendiente" : "-");
+  const tipoDoc = document.getElementById("chkDocVal").value;
+  const condicion = document.getElementById("chkMetodoVal").value;
+  const numDoc = document.getElementById("chkComp") ? (document.getElementById("chkComp").value || (condicion === "Crédito" ? "Pendiente" : "-")) : "-";
   const obs = document.getElementById("chkObs").value || "";
   let pagadoRestante = parseFloat(document.getElementById("chkPagado").value || 0);
 
-  const nuevosPedidos = [];
-  posCart.forEach((item, idx) => {
-    const qtyBolsas = item.esPack ? item.cantidad * item.unidadesPack : item.cantidad;
+  const nuevas = [];
+  posCart.forEach(item => {
+    const cantBolsas = item.cantidad * item.unidadesDescuento;
     const itemTotal = posTipoSalida === "Venta" ? item.precioUnit * item.cantidad : 0;
-    const precioUnitBolsa = qtyBolsas > 0 ? itemTotal / qtyBolsas : 0;
     const pagadoItem = Math.min(itemTotal, pagadoRestante);
     pagadoRestante = Math.max(0, pagadoRestante - pagadoItem);
-
-    const ped = {
-      id: "PED-" + Date.now().toString().slice(-5) + idx,
+    nuevas.push({
+      id: uid("S"),
       fecha,
-      tipoSalida: posTipoSalida,
+      tipo: posTipoSalida,
       cliente: posCliente,
-      docTipo,
-      comprobante: comp,
-      lote: item.lote,
+      tipoDoc,
+      numDoc,
       producto: item.producto,
+      lote: item.lote,
       presentacion: item.presentacion,
-      cantidad: qtyBolsas,
-      precioUnit: Number(precioUnitBolsa.toFixed(2)),
+      cantidad: cantBolsas,
+      precioUnit: Number((itemTotal / Math.max(cantBolsas, 1)).toFixed(2)),
       total: Number(itemTotal.toFixed(2)),
+      condicion,
       pagado: Number(pagadoItem.toFixed(2)),
-      metodoPago,
-      obs: item.esPack ? `Pack 10 kg (${item.cantidad}) ${obs}`.trim() : obs
-    };
-    state.pedidos.unshift(ped);
-    nuevosPedidos.push(ped);
+      obs: item.unidadesDescuento > 1 ? `Pack ${item.cantidad} (${obs})`.trim() : obs
+    });
   });
 
-  saveLocalState();
+  nuevas.forEach(s => state.salidas.unshift(s));
   posCart = [];
   closeModal();
   render();
-  showToast("Despacho registrado y stock descontado", "ok");
-
-  for (const p of nuevosPedidos) {
-    await postToSheets("addPedido", p);
-  }
+  showToast("Despacho registrado", "ok");
+  nuevas.forEach(s => saveRecord("salidas", s));
 }
 
 // ============================================================
-// 2. CUENTAS POR COBRAR (B2B / JABITAS CON ABONOS PARCIALES)
+// 2. CUENTAS POR COBRAR
 // ============================================================
 function renderCobranzas() {
   const deudores = getClientesDeuda();
-  const totalPorCobrar = deudores.reduce((s, d) => s + d.totalDeuda, 0);
-
+  const total = deudores.reduce((s, d) => s + d.totalDeuda, 0);
+  const abonos = state.abonos.reduce((s, a) => s + num(a.monto), 0);
   return `
-    <div class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 uppercase">Total por Cobrar (B2B)</div>
-          <div class="text-2xl font-extrabold text-rose-600 mt-1">${fmtMoney(totalPorCobrar)}</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 uppercase">Clientes con Saldo Pendiente</div>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">${deudores.length}</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 uppercase">Abonos Registrados</div>
-          <div class="text-2xl font-extrabold text-emerald-600 mt-1">${fmtMoney(state.abonos.reduce((s, a) => s + Number(a.monto || 0), 0))}</div>
-        </div>
+    <div class="space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Total por cobrar</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${fmtMoney(total)}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Clientes con saldo</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${deudores.length}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Abonos registrados</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${fmtMoney(abonos)}</div></div>
       </div>
-
       ${deudores.length === 0 ? `
-        <div class="bg-white p-12 rounded-2xl border border-slate-200 text-center text-slate-400">
-          <div class="text-4xl mb-2">🎉</div>
-          <div class="font-bold text-slate-700">No hay deudas pendientes</div>
-          <div class="text-xs mt-1">Todos los clientes están al día</div>
+        <div class="bg-white p-12 rounded-xl border border-stone-200 text-center">
+          <div class="font-medium text-slate-800">No hay deudas pendientes</div>
+          <div class="text-xs text-stone-500 mt-1">Todos los clientes están al día</div>
         </div>` : `
-      <div class="space-y-3">
+      <div class="space-y-4">
         ${deudores.map(d => `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="bg-white rounded-xl border border-stone-200 overflow-hidden">
+            <div class="p-5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h3 class="font-extrabold text-base text-slate-900">${d.cliente}</h3>
-                <p class="text-xs text-slate-500">${d.pedidos.length} pedido(s) acumulado(s) con saldo</p>
+                <h3 class="font-semibold text-slate-900">${esc(d.cliente)}</h3>
+                <p class="text-xs text-stone-500 mt-0.5">${d.pedidos.length} pedido(s) con saldo</p>
               </div>
-              <div class="flex items-center gap-3">
+              <div class="flex items-center gap-4">
                 <div class="text-right">
-                  <div class="text-[11px] font-bold text-slate-500 uppercase">Deuda Total</div>
-                  <div class="text-xl font-extrabold text-rose-600">${fmtMoney(d.totalDeuda)}</div>
+                  <div class="text-xs text-stone-500">Deuda total</div>
+                  <div class="text-lg font-semibold text-slate-900">${fmtMoney(d.totalDeuda)}</div>
                 </div>
-                <button onclick="openAbonoModal('${d.cliente.replace(/'/g, "\\'")}', ${d.totalDeuda})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow">
-                  + Registrar Abono
-                </button>
+                <button onclick="openAbonoModal('${jsEsc(d.cliente)}', ${d.totalDeuda})" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Registrar abono</button>
               </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
-                <thead class="bg-white text-slate-500 border-b border-slate-100">
+                <thead class="text-stone-500 border-b border-stone-100">
                   <tr>
-                    <th class="px-4 py-2.5">Fecha</th>
-                    <th class="px-4 py-2.5">Lote</th>
-                    <th class="px-4 py-2.5">Producto</th>
-                    <th class="px-4 py-2.5 text-right">Cant.</th>
-                    <th class="px-4 py-2.5 text-right">Total</th>
-                    <th class="px-4 py-2.5 text-right">Abonado</th>
-                    <th class="px-4 py-2.5 text-right">Saldo</th>
+                    <th class="px-5 py-3 font-medium">Fecha</th>
+                    <th class="px-5 py-3 font-medium">Lote</th>
+                    <th class="px-5 py-3 font-medium">Producto</th>
+                    <th class="px-5 py-3 font-medium text-right">Cant.</th>
+                    <th class="px-5 py-3 font-medium text-right">Total</th>
+                    <th class="px-5 py-3 font-medium text-right">Abonado</th>
+                    <th class="px-5 py-3 font-medium text-right">Saldo</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-stone-100">
                   ${d.pedidos.map(p => `
                     <tr>
-                      <td class="px-4 py-2.5 font-medium">${p.fecha}</td>
-                      <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-slate-100 rounded font-mono font-bold">${p.lote}</span></td>
-                      <td class="px-4 py-2.5">${p.producto} (${p.presentacion})</td>
-                      <td class="px-4 py-2.5 text-right font-bold">${p.cantidad}</td>
-                      <td class="px-4 py-2.5 text-right">${fmtMoney(p.total)}</td>
-                      <td class="px-4 py-2.5 text-right text-emerald-600 font-semibold">${fmtMoney(p.pagado)}</td>
-                      <td class="px-4 py-2.5 text-right text-rose-600 font-extrabold">${fmtMoney(p.deuda)}</td>
+                      <td class="px-5 py-3">${esc(p.fecha)}</td>
+                      <td class="px-5 py-3 font-mono text-stone-600">${esc(p.lote)}</td>
+                      <td class="px-5 py-3">${esc(p.producto)} (${esc(p.presentacion)})</td>
+                      <td class="px-5 py-3 text-right">${p.cantidad}</td>
+                      <td class="px-5 py-3 text-right">${fmtMoney(p.total)}</td>
+                      <td class="px-5 py-3 text-right text-stone-600">${fmtMoney(p.pagado)}</td>
+                      <td class="px-5 py-3 text-right font-medium text-slate-900">${fmtMoney(p.deuda)}</td>
                     </tr>`).join("")}
                 </tbody>
               </table>
             </div>
-          </div>
-        `).join("")}
+          </div>`).join("")}
       </div>`}
     </div>`;
 }
 
 function openAbonoModal(cliente, deudaTotal) {
   openModal(`
-    <div class="p-5 space-y-4">
-      <div class="flex items-center justify-between border-b pb-3">
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
         <div>
-          <h3 class="font-extrabold text-lg">Registrar Abono — ${cliente}</h3>
-          <p class="text-xs text-slate-500">Se descontará automáticamente desde el pedido más antiguo (FIFO)</p>
+          <h3 class="font-semibold text-base text-slate-900">Registrar abono</h3>
+          <p class="text-xs text-stone-500 mt-0.5">${esc(cliente)} · Se aplica al pedido más antiguo primero</p>
         </div>
-        <button onclick="closeModal()" class="text-slate-400 font-bold text-lg">✕</button>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
-      <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 flex justify-between items-center">
-        <span class="text-xs font-bold text-rose-700">Deuda Acumulada</span>
-        <span class="text-xl font-extrabold text-rose-700">${fmtMoney(deudaTotal)}</span>
+      <div class="bg-stone-50 rounded-lg p-4 flex justify-between items-center">
+        <span class="text-xs text-stone-500">Deuda acumulada</span>
+        <span class="text-lg font-semibold text-slate-900">${fmtMoney(deudaTotal)}</span>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Monto del Abono (S/)</label>
-          <input id="abMonto" type="number" step="0.01" max="${deudaTotal}" value="${(deudaTotal / 2).toFixed(2)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold" />
-          <div class="flex gap-1.5 mt-1.5">
-            <button type="button" onclick="document.getElementById('abMonto').value='${(deudaTotal/2).toFixed(2)}'" class="text-[10px] bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded font-bold">Mitad (50%)</button>
-            <button type="button" onclick="document.getElementById('abMonto').value='${deudaTotal.toFixed(2)}'" class="text-[10px] bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1 rounded font-bold">Total (100%)</button>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Monto (S/)</label>
+          <input id="abMonto" type="number" step="0.01" max="${deudaTotal}" value="${(deudaTotal / 2).toFixed(2)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+          <div class="flex gap-2 mt-2">
+            <button type="button" onclick="document.getElementById('abMonto').value='${(deudaTotal / 2).toFixed(2)}'" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">50%</button>
+            <button type="button" onclick="document.getElementById('abMonto').value='${deudaTotal.toFixed(2)}'" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Total</button>
           </div>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Método de Pago</label>
-          <select id="abMetodo" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
-            <option>Transferencia</option>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Método</label>
+          <select id="abMetodo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
+            <option>Transferencia Interbank</option>
             <option>Yape / Plin</option>
             <option>Efectivo</option>
           </select>
@@ -876,22 +757,19 @@ function openAbonoModal(cliente, deudaTotal) {
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Fecha</label>
-          <input id="abFecha" type="date" value="${todayStr()}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
+          <input id="abFecha" type="date" value="${todayStr()}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">N° Operación / Referencia</label>
-          <input id="abRef" type="text" placeholder="Ej. BCP 88412" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">N° operación</label>
+          <input id="abRef" type="text" placeholder="Ej. OP-88412" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
         </div>
       </div>
-      <button onclick="confirmAbono('${cliente.replace(/'/g, "\\'")}')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">
-        ✅ APLICAR ABONO A CUENTA
-      </button>
-    </div>
-  `);
+      <button onclick="confirmAbono('${jsEsc(cliente)}')" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Aplicar abono</button>
+    </div>`);
 }
 
-async function confirmAbono(cliente) {
+function confirmAbono(cliente) {
   const monto = parseFloat(document.getElementById("abMonto").value || 0);
   if (monto <= 0) return showToast("Ingresa un monto válido", "err");
   const metodo = document.getElementById("abMetodo").value;
@@ -899,31 +777,26 @@ async function confirmAbono(cliente) {
   const ref = document.getElementById("abRef").value || "";
 
   let restante = monto;
-  const aplicados = [];
-  // Ordenar del más antiguo al más reciente
-  const pendientes = state.pedidos
-    .filter(p => p.cliente === cliente && p.tipoSalida === "Venta" && (p.total - p.pagado) > 0.01)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const pendientes = state.salidas
+    .filter(s => s.cliente === cliente && s.tipo === "Venta" && (num(s.total) - num(s.pagado)) > 0.01)
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
 
-  for (const p of pendientes) {
+  const cambios = [];
+  for (const s of pendientes) {
     if (restante <= 0.001) break;
-    const deuda = p.total - p.pagado;
-    const aplicar = Math.min(deuda, restante);
-    p.pagado = Number((p.pagado + aplicar).toFixed(2));
+    const aplicar = Math.min(num(s.total) - num(s.pagado), restante);
+    s.pagado = Number((num(s.pagado) + aplicar).toFixed(2));
     restante = Number((restante - aplicar).toFixed(2));
-    aplicados.push(p.id);
+    cambios.push(s);
   }
 
-  const abono = {
-    id: "AB-" + Date.now().toString().slice(-5),
-    fecha, cliente, monto, metodo, ref, pedidosAplicados: aplicados.join(", ")
-  };
+  const abono = { id: uid("A"), cliente, salidaId: cambios.length ? cambios[0].id : "", fecha, monto, metodo, ref };
   state.abonos.unshift(abono);
-  saveLocalState();
   closeModal();
   render();
   showToast(`Abono de ${fmtMoney(monto)} aplicado a ${cliente}`, "ok");
-  await postToSheets("addAbono", abono);
+  saveRecord("abonos", abono);
+  cambios.forEach(s => saveRecord("salidas", s));
 }
 
 // ============================================================
@@ -932,37 +805,31 @@ async function confirmAbono(cliente) {
 function renderClientes() {
   const deudasMap = {};
   getClientesDeuda().forEach(d => deudasMap[d.cliente] = d.totalDeuda);
-
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Directorio de Clientes</h2>
-          <p class="text-xs text-slate-500">Crea clientes B2B o minoristas y define sus días de crédito</p>
+          <h2 class="font-semibold text-lg text-slate-900">Clientes</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Clientes B2B y minoristas con sus días de crédito</p>
         </div>
-        <button onclick="openNewClientModal(false)" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow">+ Nuevo Cliente</button>
+        <button onclick="openNewClientModal(false)" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Nuevo cliente</button>
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         ${state.clientes.map(c => {
           const deuda = deudasMap[c.nombre] || 0;
           return `
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="bg-white p-5 rounded-xl border border-stone-200 flex flex-col justify-between gap-4">
               <div>
                 <div class="flex items-start justify-between gap-2">
-                  <div class="font-extrabold text-sm text-slate-900">${c.nombre}</div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.diasCredito > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
-                    ${c.diasCredito > 0 ? `Crédito ${c.diasCredito}d` : 'Contado'}
-                  </span>
+                  <div class="font-medium text-sm text-slate-900">${esc(c.nombre)}</div>
+                  <span class="text-[11px] text-stone-500">${num(c.diasCredito) > 0 ? `Crédito ${c.diasCredito} d` : 'Contado'}</span>
                 </div>
-                <div class="text-xs text-slate-500 mt-1">${c.tipo} ${c.ruc ? `• RUC/DNI: ${c.ruc}` : ""} ${c.telefono ? `• Tel: ${c.telefono}` : ""}</div>
-                ${c.notas ? `<div class="text-[11px] text-slate-400 mt-1 italic">${c.notas}</div>` : ""}
+                <div class="text-xs text-stone-500 mt-1">${esc(c.tipo)} ${c.rucDni ? `· RUC/DNI ${esc(c.rucDni)}` : ""} ${c.telefono ? `· ${esc(c.telefono)}` : ""}</div>
+                ${c.obs ? `<div class="text-xs text-stone-400 mt-1.5">${esc(c.obs)}</div>` : ""}
               </div>
-              <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-                <div class="text-xs">
-                  ${deuda > 0 ? `<span class="text-rose-600 font-extrabold">Debe: ${fmtMoney(deuda)}</span>` : `<span class="text-emerald-600 font-semibold">Al día</span>`}
-                </div>
-                <button onclick="posCliente='${c.nombre.replace(/'/g, "\\'")}'; switchTab('pos');" class="text-xs font-bold text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-lg">Vender →</button>
+              <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+                <div class="text-xs">${deuda > 0 ? `<span class="text-slate-900 font-medium">Debe ${fmtMoney(deuda)}</span>` : `<span class="text-stone-500">Al día</span>`}</div>
+                <button onclick="posCliente='${jsEsc(c.nombre)}'; switchTab('pos');" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Vender</button>
               </div>
             </div>`;
         }).join("")}
@@ -972,70 +839,54 @@ function renderClientes() {
 
 function openNewClientModal(selectInPos) {
   openModal(`
-    <div class="p-5 space-y-4">
-      <div class="flex items-center justify-between border-b pb-3">
-        <h3 class="font-extrabold text-lg">Nuevo Cliente</h3>
-        <button onclick="closeModal()" class="text-slate-400 font-bold text-lg">✕</button>
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <h3 class="font-semibold text-base text-slate-900">Nuevo cliente</h3>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
-      <div class="space-y-3">
+      <div class="space-y-4">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Nombre / Razón Social *</label>
-          <input id="ncNombre" type="text" placeholder="Ej. RESTAURANTE EL MARINO" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Nombre o razón social *</label>
+          <input id="ncNombre" type="text" placeholder="Ej. Restaurante El Marino" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">RUC / DNI</label><input id="ncRuc" type="text" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Teléfono</label><input id="ncTel" type="text" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">RUC / DNI</label>
-            <input id="ncRuc" type="text" placeholder="20..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-          </div>
-          <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Teléfono / WhatsApp</label>
-            <input id="ncTel" type="text" placeholder="9..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Tipo de Cliente</label>
-            <select id="ncTipo" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
-              <option>B2B Mayorista</option>
-              <option>B2B Restaurante / Café</option>
-              <option>Directo</option>
-              <option>Minorista</option>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Tipo de cliente</label>
+            <select id="ncTipo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
+              <option>Mayorista B2B</option><option>Cafetería / HORECA</option><option>Restaurante / HORECA</option><option>Minorista</option>
             </select>
           </div>
-          <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Días de Crédito (0 = Contado)</label>
-            <input id="ncCredito" type="number" min="0" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
-          </div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Días de crédito (0 = contado)</label><input id="ncCredito" type="number" min="0" value="0" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
         </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Notas</label>
-          <input id="ncNotas" type="text" placeholder="Ej. Paga los viernes..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-        </div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Observaciones</label><input id="ncNotas" type="text" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
       </div>
-      <button onclick="saveNewClient(${selectInPos})" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm">Guardar Cliente</button>
-    </div>
-  `);
+      <button onclick="saveNewClient(${selectInPos})" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cliente</button>
+    </div>`);
 }
 
-async function saveNewClient(selectInPos) {
+function saveNewClient(selectInPos) {
   const nombre = (document.getElementById("ncNombre").value || "").trim().toUpperCase();
   if (!nombre) return showToast("Ingresa el nombre del cliente", "err");
   const cli = {
-    id: "CLI-" + Date.now().toString().slice(-4),
+    id: uid("CLI"),
     nombre,
-    ruc: document.getElementById("ncRuc").value.trim(),
+    rucDni: document.getElementById("ncRuc").value.trim(),
     telefono: document.getElementById("ncTel").value.trim(),
     tipo: document.getElementById("ncTipo").value,
     diasCredito: parseInt(document.getElementById("ncCredito").value || 0, 10),
-    notas: document.getElementById("ncNotas").value.trim()
+    direccion: "",
+    obs: document.getElementById("ncNotas").value.trim()
   };
   state.clientes.unshift(cli);
   if (selectInPos) posCliente = cli.nombre;
-  saveLocalState();
   closeModal();
   render();
-  showToast("Cliente creado correctamente", "ok");
-  await postToSheets("addCliente", cli);
+  showToast("Cliente creado", "ok");
+  saveRecord("clientes", cli);
 }
 
 // ============================================================
@@ -1043,186 +894,166 @@ async function saveNewClient(selectInPos) {
 // ============================================================
 function renderCotizaciones() {
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Cotizaciones Comerciales</h2>
-          <p class="text-xs text-slate-500">Envía presupuestos por WhatsApp y conviértelos a pedido en 1 clic</p>
+          <h2 class="font-semibold text-lg text-slate-900">Cotizaciones</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Envía por WhatsApp o conviértelas en venta</p>
         </div>
-        <button onclick="openNewQuoteModal()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow">+ Nueva Cotización</button>
+        <button onclick="openNewQuoteModal()" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Nueva cotización</button>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         ${state.cotizaciones.map((q, idx) => `
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="bg-white p-5 rounded-xl border border-stone-200 space-y-4">
             <div class="flex justify-between items-start">
               <div>
-                <div class="font-extrabold text-sm text-slate-900">${q.cliente}</div>
-                <div class="text-xs text-slate-500">${q.id} • ${q.fecha}</div>
+                <div class="font-medium text-sm text-slate-900">${esc(q.cliente)}</div>
+                <div class="text-xs text-stone-500 mt-0.5">${esc(q.id)} · ${esc(q.fecha)}</div>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">${q.estado}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] badge-info">${esc(q.estado)}</span>
             </div>
-            <div class="text-xs bg-slate-50 p-2.5 rounded-xl space-y-1">
-              ${q.items.map(i => `<div class="flex justify-between"><span>${i.cantidad}x ${i.producto} (${i.presentacion})</span><b>${fmtMoney(i.cantidad * i.precioUnit)}</b></div>`).join("")}
+            <div class="text-xs bg-stone-50 p-3 rounded-md">
+              <div class="flex justify-between"><span class="text-stone-600">${q.cantidad} × ${esc(q.producto)} (${esc(q.presentacion)})</span><span class="font-medium">${fmtMoney(q.total)}</span></div>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-              <div class="font-extrabold text-base">${fmtMoney(q.total)}</div>
-              <div class="flex gap-2">
-                <button onclick="copyQuoteWA(${idx})" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold">📋 WhatsApp</button>
-                <button onclick="quoteToPOS(${idx})" class="bg-orange-50 hover:bg-orange-100 text-orange-700 px-3 py-1.5 rounded-lg text-xs font-bold">🛒 A Venta</button>
+            <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+              <div class="font-semibold text-slate-900">${fmtMoney(q.total)}</div>
+              <div class="flex gap-3">
+                <button onclick="copyQuoteWA(${idx})" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Copiar WhatsApp</button>
+                <button onclick="quoteToPOS(${idx})" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Pasar a venta</button>
               </div>
             </div>
-          </div>
-        `).join("")}
+          </div>`).join("")}
       </div>
     </div>`;
 }
 
 function openNewQuoteModal() {
   openModal(`
-    <div class="p-5 space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="font-extrabold text-lg">Nueva Cotización</h3>
-        <button onclick="closeModal()" class="text-slate-400 font-bold text-lg">✕</button>
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <h3 class="font-semibold text-base text-slate-900">Nueva cotización</h3>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
-      <div class="space-y-3">
+      <div class="space-y-4">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Cliente</label>
-          <select id="qtCli" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
-            ${state.clientes.map(c => `<option>${c.nombre}</option>`).join("")}
-          </select>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Cliente</label>
+          <select id="qtCli" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${state.clientes.map(c => `<option>${esc(c.nombre)}</option>`).join("")}</select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Producto</label>
-            <select id="qtProd" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
-              <option>Pulpa sin semilla pasteurizada</option>
-              <option>Pulpa con semilla congelada</option>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Producto</label>
+            <select id="qtProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
+              <option>Pulpa Maracuyá Sin Semilla Pasteurizada</option>
+              <option>Pulpa Maracuyá Con Semilla Congelada</option>
             </select>
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Gramaje</label>
-            <select id="qtPres" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
-              <option>1 kg</option>
-              <option>500 g</option>
-              <option>200 g</option>
-            </select>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Gramaje</label>
+            <select id="qtPres" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm"><option>1 kg</option><option>500 g</option><option>200 g</option></select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Cantidad (bolsas)</label>
-            <input id="qtCant" type="number" min="1" value="10" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
-          </div>
-          <div>
-            <label class="text-xs font-bold text-slate-600 block mb-1">Precio Unit. (S/)</label>
-            <input id="qtPrecio" type="number" step="0.05" value="17.50" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
-          </div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Cantidad (bolsas)</label><input id="qtCant" type="number" min="1" value="10" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Precio unitario (S/)</label><input id="qtPrecio" type="number" step="0.05" value="16.50" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
         </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">Notas</label>
-          <input id="qtNotas" type="text" placeholder="Incluye IGV, entrega en Trujillo..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-        </div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Notas</label><input id="qtNotas" type="text" placeholder="Incluye IGV, entrega en Trujillo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
       </div>
-      <button onclick="saveQuote()" class="w-full py-3 rounded-xl bg-orange-600 text-white font-extrabold text-sm">Guardar Cotización</button>
-    </div>
-  `);
+      <button onclick="saveQuote()" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cotización</button>
+    </div>`);
 }
 
-async function saveQuote() {
+function saveQuote() {
   const cant = parseInt(document.getElementById("qtCant").value || 1, 10);
   const precio = parseFloat(document.getElementById("qtPrecio").value || 0);
   const q = {
-    id: "COT-" + Date.now().toString().slice(-4),
+    id: uid("COT"),
     fecha: todayStr(),
     cliente: document.getElementById("qtCli").value,
-    items: [{ producto: document.getElementById("qtProd").value, presentacion: document.getElementById("qtPres").value, cantidad: cant, precioUnit: precio }],
+    producto: document.getElementById("qtProd").value,
+    presentacion: document.getElementById("qtPres").value,
+    cantidad: cant,
+    precioUnit: precio,
     total: Number((cant * precio).toFixed(2)),
     estado: "Enviada",
-    notas: document.getElementById("qtNotas").value
+    obs: document.getElementById("qtNotas").value
   };
   state.cotizaciones.unshift(q);
-  saveLocalState();
   closeModal();
   render();
   showToast("Cotización creada", "ok");
-  await postToSheets("addCotizacion", q);
+  saveRecord("cotizaciones", q);
 }
 
 function copyQuoteWA(idx) {
   const q = state.cotizaciones[idx];
-  const lines = q.items.map(i => `• ${i.cantidad} und x ${i.producto} (${i.presentacion}) — ${fmtMoney(i.precioUnit)} c/u = ${fmtMoney(i.cantidad * i.precioUnit)}`).join("\n");
-  const txt = `Hola ${q.cliente} 👋, te envío la cotización *${q.id}* de *PULPAS YA (BFOOD S.A.C.)*:\n\n${lines}\n\n*Total: ${fmtMoney(q.total)}*\n${q.notas ? "Nota: " + q.notas : ""}`;
+  const txt = `Hola ${q.cliente}, te envío la cotización ${q.id} de PULPAS YA (BFOOD S.A.C.):\n\n• ${q.cantidad} und x ${q.producto} (${q.presentacion}) — ${fmtMoney(q.precioUnit)} c/u = ${fmtMoney(q.total)}\n\nTotal: ${fmtMoney(q.total)}${q.obs ? "\nNota: " + q.obs : ""}`;
   navigator.clipboard.writeText(txt);
-  showToast("Texto copiado listo para pegar en WhatsApp", "ok");
+  showToast("Texto copiado para WhatsApp", "ok");
 }
 
 function quoteToPOS(idx) {
   const q = state.cotizaciones[idx];
   posCliente = q.cliente;
   posTipoSalida = "Venta";
-  posCart = q.items.map(i => {
-    const lotes = getAvailableLotesForProduct(i.producto, i.presentacion);
-    return {
-      catId: "QT",
-      producto: i.producto,
-      nombreMostrar: i.producto,
-      presentacion: i.presentacion,
-      esPack: false,
-      unidadesPack: 1,
-      precioUnit: i.precioUnit,
-      cantidad: i.cantidad,
-      lote: lotes.length ? lotes[0].lote : "3000101"
-    };
-  });
+  const lotes = getAvailableLotesForProduct(q.producto, q.presentacion);
+  posCart = [{
+    catId: "QT",
+    producto: q.producto,
+    nombreMostrar: q.producto,
+    presentacion: q.presentacion,
+    unidadesDescuento: 1,
+    precioUnit: num(q.precioUnit),
+    cantidad: num(q.cantidad),
+    lote: lotes.length ? lotes[0].lote : ""
+  }];
   switchTab("pos");
-  showToast("Cotización cargada en Venta Rápida", "ok");
+  showToast("Cotización cargada en venta rápida", "ok");
 }
 
 // ============================================================
-// 5. HISTORIAL VENTAS / SALIDAS
+// 5. HISTORIAL
 // ============================================================
 function renderHistorial() {
-  const totalVentas = state.pedidos.filter(p => p.tipoSalida === "Venta").reduce((s, p) => s + Number(p.total || 0), 0);
-  const totalCobrado = state.pedidos.filter(p => p.tipoSalida === "Venta").reduce((s, p) => s + Number(p.pagado || 0), 0);
-
+  const ventas = state.salidas.filter(s => s.tipo === "Venta");
+  const totalVentas = ventas.reduce((s, p) => s + num(p.total), 0);
+  const totalCobrado = ventas.reduce((s, p) => s + num(p.pagado), 0);
   return `
-    <div class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Ventas Totales</div><div class="text-2xl font-extrabold text-slate-900 mt-1">${fmtMoney(totalVentas)}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Cobrado Efectivo</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${fmtMoney(totalCobrado)}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Total Movimientos</div><div class="text-2xl font-extrabold text-slate-900 mt-1">${state.pedidos.length}</div></div>
+    <div class="space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Ventas totales</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${fmtMoney(totalVentas)}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Cobrado</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${fmtMoney(totalCobrado)}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Movimientos</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${state.salidas.length}</div></div>
       </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-xl border border-stone-200 overflow-x-auto">
         <table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+          <thead class="text-stone-500 border-b border-stone-200">
             <tr>
-              <th class="px-4 py-3">Fecha</th>
-              <th class="px-4 py-3">Tipo</th>
-              <th class="px-4 py-3">Cliente</th>
-              <th class="px-4 py-3">Lote</th>
-              <th class="px-4 py-3">Producto / Gramaje</th>
-              <th class="px-4 py-3 text-right">Cant.</th>
-              <th class="px-4 py-3 text-right">Total</th>
-              <th class="px-4 py-3">Estado Pago</th>
+              <th class="px-5 py-3 font-medium">Fecha</th>
+              <th class="px-5 py-3 font-medium">Tipo</th>
+              <th class="px-5 py-3 font-medium">Cliente</th>
+              <th class="px-5 py-3 font-medium">Lote</th>
+              <th class="px-5 py-3 font-medium">Producto</th>
+              <th class="px-5 py-3 font-medium text-right">Cant.</th>
+              <th class="px-5 py-3 font-medium text-right">Total</th>
+              <th class="px-5 py-3 font-medium">Estado</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${state.pedidos.map(p => {
-              const deuda = Math.max(0, Number(p.total || 0) - Number(p.pagado || 0));
-              const badge = p.tipoSalida !== "Venta"
-                ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">${p.tipoSalida}</span>`
-                : (deuda > 0.01 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Debe ${fmtMoney(deuda)}</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Pagado</span>`);
+          <tbody class="divide-y divide-stone-100">
+            ${state.salidas.map(p => {
+              const deuda = Math.max(0, num(p.total) - num(p.pagado));
+              const badge = p.tipo !== "Venta"
+                ? `<span class="px-2 py-0.5 rounded bg-stone-100 text-stone-600">${esc(p.tipo)}</span>`
+                : (deuda > 0.01 ? `<span class="px-2 py-0.5 rounded badge-warn">Debe ${fmtMoney(deuda)}</span>` : `<span class="px-2 py-0.5 rounded badge-ok">Pagado</span>`);
               return `
-                <tr class="hover:bg-slate-50">
-                  <td class="px-4 py-2.5 whitespace-nowrap">${p.fecha}</td>
-                  <td class="px-4 py-2.5 font-semibold">${p.tipoSalida}</td>
-                  <td class="px-4 py-2.5 font-bold text-slate-800">${p.cliente}</td>
-                  <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-slate-100 rounded font-mono font-bold">${p.lote}</span></td>
-                  <td class="px-4 py-2.5">${p.producto} <b>(${p.presentacion})</b></td>
-                  <td class="px-4 py-2.5 text-right font-bold">${p.cantidad}</td>
-                  <td class="px-4 py-2.5 text-right font-bold">${fmtMoney(p.total)}</td>
-                  <td class="px-4 py-2.5">${badge}</td>
+                <tr class="hover:bg-stone-50">
+                  <td class="px-5 py-3 whitespace-nowrap">${esc(p.fecha)}</td>
+                  <td class="px-5 py-3">${esc(p.tipo)}</td>
+                  <td class="px-5 py-3 font-medium text-slate-800">${esc(p.cliente)}</td>
+                  <td class="px-5 py-3 font-mono text-stone-600">${esc(p.lote)}</td>
+                  <td class="px-5 py-3">${esc(p.producto)} (${esc(p.presentacion)})</td>
+                  <td class="px-5 py-3 text-right">${p.cantidad}</td>
+                  <td class="px-5 py-3 text-right font-medium">${fmtMoney(p.total)}</td>
+                  <td class="px-5 py-3">${badge}</td>
                 </tr>`;
             }).join("")}
           </tbody>
@@ -1232,95 +1063,89 @@ function renderHistorial() {
 }
 
 // ============================================================
-// 6. ADMIN / CITE — STOCK BIEN FOOD (2 PRODUCTOS x 3 GRAMAJES + LOTES)
+// 6. ADMIN — STOCK
 // ============================================================
 function renderStock() {
-  const prods = ["Pulpa sin semilla pasteurizada", "Pulpa con semilla congelada"];
-  const gramos = ["1 kg", "500 g", "200 g"];
-
-  const cardsHtml = prods.map(prod => {
+  const prods = ["Pulpa Maracuyá Sin Semilla Pasteurizada", "Pulpa Maracuyá Con Semilla Congelada"];
+  const cards = prods.map(prod => {
     const u1 = getStockGeneral(prod, "1 kg");
     const u500 = getStockGeneral(prod, "500 g");
     const u200 = getStockGeneral(prod, "200 g");
-    const totalKg = u1 * 1 + u500 * 0.5 + u200 * 0.2;
-    const isPast = prod.includes("sin semilla");
+    const totalKg = u1 + u500 * 0.5 + u200 * 0.2;
     return `
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="bg-white rounded-xl border border-stone-200 p-6 space-y-5">
         <div class="flex items-start justify-between">
           <div>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPast ? 'bg-amber-100 text-amber-800' : 'bg-orange-100 text-orange-800'}">STOCK GENERAL BIEN FOOD</span>
-            <h3 class="font-extrabold text-lg text-slate-900 mt-1.5">${prod}</h3>
+            <span class="text-[11px] font-medium text-stone-500 uppercase tracking-wide">Stock general</span>
+            <h3 class="font-semibold text-base text-slate-900 mt-1">${esc(prod)}</h3>
           </div>
           <div class="text-right">
-            <div class="text-[11px] font-bold text-slate-400 uppercase">Total Kg</div>
-            <div class="text-2xl font-extrabold text-slate-900">${totalKg.toFixed(1)} kg</div>
+            <div class="text-xs text-stone-500">Total</div>
+            <div class="text-xl font-semibold text-slate-900">${totalKg.toFixed(1)} kg</div>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2.5">
-          ${[["1 kg", u1], ["500 g", u500], ["200 g", u200]].map(([g, qty]) => `
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
-              <div class="text-xs font-bold text-slate-500">${g}</div>
-              <div class="text-2xl font-extrabold ${qty > 0 ? 'text-slate-900' : 'text-slate-300'} mt-0.5">${qty}</div>
-              <div class="text-[10px] text-slate-400">bolsas disp.</div>
+        <div class="grid grid-cols-3 gap-3">
+          ${[["1 kg", u1], ["500 g", u500], ["200 g", u200]].map(([g, q]) => `
+            <div class="bg-stone-50 border border-stone-200 rounded-lg p-4 text-center">
+              <div class="text-xs text-stone-500">${g}</div>
+              <div class="text-xl font-semibold ${q > 0 ? 'text-slate-900' : 'text-stone-300'} mt-1">${q}</div>
+              <div class="text-[10px] text-stone-400">bolsas disp.</div>
             </div>`).join("")}
         </div>
       </div>`;
   }).join("");
 
-  // Kardex detallado por Lote y Gramaje
   const rows = [];
   state.lotes.forEach(l => {
-    [["1 kg", l.ing1kg], ["500 g", l.ing500g], ["200 g", l.ing200g]].forEach(([g, ing]) => {
-      if (Number(ing || 0) <= 0) return;
-      const salV = state.pedidos.filter(p => String(p.lote) === String(l.lote) && p.presentacion === g && p.tipoSalida === "Venta").reduce((s, p) => s + Number(p.cantidad || 0), 0);
-      const salO = state.pedidos.filter(p => String(p.lote) === String(l.lote) && p.presentacion === g && p.tipoSalida !== "Venta").reduce((s, p) => s + Number(p.cantidad || 0), 0);
-      const disp = Number(ing) - salV - salO;
+    [["1 kg", l.desp1kg], ["500 g", l.desp500g], ["200 g", l.desp200g]].forEach(([g, ing]) => {
+      if (num(ing) <= 0) return;
+      const salV = state.salidas.filter(s => String(s.lote) === String(l.lote) && s.presentacion === g && s.tipo === "Venta").reduce((s, p) => s + num(p.cantidad), 0);
+      const salO = state.salidas.filter(s => String(s.lote) === String(l.lote) && s.presentacion === g && s.tipo !== "Venta").reduce((s, p) => s + num(p.cantidad), 0);
+      const disp = num(ing) - salV - salO;
       const key = `${l.lote}_${g}`;
-      const fis = state.conteoFisico[key] ?? "";
-      rows.push({ ...l, g, ing, salV, salO, disp, key, fis });
+      rows.push({ ...l, g, ing: num(ing), salV, salO, disp, key, fis: state.conteoFisico[key] ?? "" });
     });
   });
 
   return `
-    <div class="space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${cardsHtml}</div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+    <div class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">${cards}</div>
+      <div class="bg-white rounded-xl border border-stone-200 overflow-hidden">
+        <div class="p-5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="font-extrabold text-base text-slate-900">Detalle por Batch, Lote y Vencimiento (Kardex Automático)</h3>
-            <p class="text-xs text-slate-500">Cada venta descuenta automáticamente del lote seleccionado</p>
+            <h3 class="font-semibold text-sm text-slate-900">Detalle por batch, lote y vencimiento</h3>
+            <p class="text-xs text-stone-500 mt-0.5">Cada venta descuenta automáticamente del lote seleccionado</p>
           </div>
-          <button onclick="switchTab('cite')" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">+ Ingresar Lote del CITE</button>
+          <button onclick="switchTab('cite')" class="btn-soft px-3.5 py-2 rounded-md text-xs font-medium">Ingresar lote del CITE</button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+            <thead class="text-stone-500 border-b border-stone-200">
               <tr>
-                <th class="px-4 py-3">Batch / Lote</th>
-                <th class="px-4 py-3">Producto</th>
-                <th class="px-4 py-3">Gramaje</th>
-                <th class="px-4 py-3">Vencimiento</th>
-                <th class="px-4 py-3 text-right">Ingresó</th>
-                <th class="px-4 py-3 text-right">Vendido</th>
-                <th class="px-4 py-3 text-right">Muestras/Otros</th>
-                <th class="px-4 py-3 text-right">Stock Digital</th>
-                <th class="px-4 py-3 text-center">Conteo Físico</th>
+                <th class="px-5 py-3 font-medium">Batch / lote</th>
+                <th class="px-5 py-3 font-medium">Producto</th>
+                <th class="px-5 py-3 font-medium">Gramaje</th>
+                <th class="px-5 py-3 font-medium">Vencimiento</th>
+                <th class="px-5 py-3 font-medium text-right">Ingresó</th>
+                <th class="px-5 py-3 font-medium text-right">Vendido</th>
+                <th class="px-5 py-3 font-medium text-right">Muestras / otros</th>
+                <th class="px-5 py-3 font-medium text-right">Stock digital</th>
+                <th class="px-5 py-3 font-medium text-center">Conteo físico</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-stone-100">
               ${rows.map(r => `
-                <tr class="hover:bg-slate-50">
-                  <td class="px-4 py-2.5"><div class="font-bold text-slate-900">${r.lote}</div><div class="text-[10px] text-slate-400">${r.batch}</div></td>
-                  <td class="px-4 py-2.5 font-medium">${r.producto}</td>
-                  <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-slate-100 rounded font-bold">${r.g}</span></td>
-                  <td class="px-4 py-2.5 font-mono">${r.fechaVenc}</td>
-                  <td class="px-4 py-2.5 text-right font-semibold">${r.ing}</td>
-                  <td class="px-4 py-2.5 text-right text-orange-600 font-semibold">${r.salV}</td>
-                  <td class="px-4 py-2.5 text-right text-slate-500">${r.salO}</td>
-                  <td class="px-4 py-2.5 text-right font-extrabold ${r.disp <= 0 ? 'text-rose-600' : 'text-emerald-700'}">${r.disp}</td>
-                  <td class="px-4 py-2.5 text-center">
-                    <input type="number" value="${r.fis}" placeholder="—" onchange="updateConteo('${r.key}', this.value)" class="w-16 text-center border border-slate-300 rounded-lg py-1 font-bold text-xs" />
+                <tr class="hover:bg-stone-50">
+                  <td class="px-5 py-3"><div class="font-medium text-slate-900">${esc(r.lote)}</div><div class="text-[11px] text-stone-400">${esc(r.batch)}</div></td>
+                  <td class="px-5 py-3">${esc(r.producto)}</td>
+                  <td class="px-5 py-3">${r.g}</td>
+                  <td class="px-5 py-3 font-mono text-stone-600">${esc(r.fechaVenc)}</td>
+                  <td class="px-5 py-3 text-right">${r.ing}</td>
+                  <td class="px-5 py-3 text-right">${r.salV}</td>
+                  <td class="px-5 py-3 text-right text-stone-500">${r.salO}</td>
+                  <td class="px-5 py-3 text-right font-medium ${r.disp <= 0 ? 'text-rose-700' : 'text-slate-900'}">${r.disp}</td>
+                  <td class="px-5 py-3 text-center">
+                    <input type="number" value="${r.fis}" placeholder="—" onchange="updateConteo('${jsEsc(r.key)}', this.value)" class="w-16 text-center border border-stone-200 rounded-md py-1 text-xs" />
                   </td>
                 </tr>`).join("")}
             </tbody>
@@ -1331,64 +1156,64 @@ function renderStock() {
 }
 
 function updateConteo(key, val) {
-  state.conteoFisico[key] = val === "" ? "" : Number(val);
-  saveLocalState();
+  const v = val === "" ? "" : Number(val);
+  state.conteoFisico[key] = v;
+  saveConteo(key, v);
   showToast("Conteo físico guardado", "ok");
 }
 
 // ============================================================
-// 7. PLANTA CITE (INGRESO DE LOTES TERMINADOS A BIEN FOOD)
+// 7. PLANTA CITE
 // ============================================================
 function renderCITE() {
-  const totalMP = state.lotes.reduce((s, l) => s + Number(l.mpKg || 0), 0);
-  const totalPulpa = state.lotes.reduce((s, l) => s + Number(l.pulpaKg || 0), 0);
+  const totalMP = state.lotes.reduce((s, l) => s + num(l.mpKg), 0);
+  const totalPulpa = state.lotes.reduce((s, l) => s + num(l.prodKg), 0);
   const rend = totalMP > 0 ? (totalPulpa / totalMP) * 100 : 0;
-
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Planta CITEagroindustrial Chavimochic</h2>
-          <p class="text-xs text-slate-500">Registra la recepción de lotes procesados — alimentan automáticamente el Stock en Bien Food</p>
+          <h2 class="font-semibold text-lg text-slate-900">Planta CITE Chavimochic</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Recepción de lotes procesados que alimentan el stock de Bien Food</p>
         </div>
-        <button onclick="openNewLoteModal()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow">+ Recibir Nuevo Lote CITE</button>
+        <button onclick="openNewLoteModal()" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Recibir nuevo lote</button>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Fruta Enviada (MP)</div><div class="text-2xl font-extrabold mt-1">${totalMP.toFixed(1)} kg</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Pulpa Producida</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${totalPulpa.toFixed(1)} kg</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Rendimiento Global</div><div class="text-2xl font-extrabold text-orange-600 mt-1">${rend.toFixed(1)}%</div></div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Fruta enviada</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${totalMP.toFixed(1)} kg</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Pulpa producida</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${totalPulpa.toFixed(1)} kg</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Rendimiento global</div><div class="text-2xl font-semibold text-slate-900 mt-1.5">${rend.toFixed(1)}%</div></div>
       </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-xl border border-stone-200 overflow-x-auto">
         <table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+          <thead class="text-stone-500 border-b border-stone-200">
             <tr>
-              <th class="px-4 py-3">Batch / Lote</th>
-              <th class="px-4 py-3">Producto</th>
-              <th class="px-4 py-3">Vencimiento</th>
-              <th class="px-4 py-3 text-right">MP (kg)</th>
-              <th class="px-4 py-3 text-right">Rend. %</th>
-              <th class="px-4 py-3 text-center">1 kg</th>
-              <th class="px-4 py-3 text-center">500 g</th>
-              <th class="px-4 py-3 text-center">200 g</th>
-              <th class="px-4 py-3">Calidad / Obs.</th>
+              <th class="px-5 py-3 font-medium">Batch / lote</th>
+              <th class="px-5 py-3 font-medium">Producto</th>
+              <th class="px-5 py-3 font-medium">Vencimiento</th>
+              <th class="px-5 py-3 font-medium text-right">MP (kg)</th>
+              <th class="px-5 py-3 font-medium text-right">Rend.</th>
+              <th class="px-5 py-3 font-medium text-center">1 kg</th>
+              <th class="px-5 py-3 font-medium text-center">500 g</th>
+              <th class="px-5 py-3 font-medium text-center">200 g</th>
+              <th class="px-5 py-3 font-medium">Observaciones</th>
+              <th class="px-5 py-3 font-medium text-center">Acciones</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${state.lotes.map(l => {
-              const r = l.mpKg > 0 ? ((l.pulpaKg / l.mpKg) * 100).toFixed(1) : "0.0";
+          <tbody class="divide-y divide-stone-100">
+            ${state.lotes.map((l, idx) => {
+              const r = num(l.mpKg) > 0 ? ((num(l.prodKg) / num(l.mpKg)) * 100).toFixed(1) : "0.0";
               return `
-                <tr class="hover:bg-slate-50">
-                  <td class="px-4 py-2.5"><div class="font-bold text-slate-900">${l.lote}</div><div class="text-[10px] text-slate-400">${l.batch} • FOST ${l.fost || '-'}</div></td>
-                  <td class="px-4 py-2.5 font-semibold">${l.producto}</td>
-                  <td class="px-4 py-2.5 font-mono">${l.fechaVenc}</td>
-                  <td class="px-4 py-2.5 text-right">${l.mpKg}</td>
-                  <td class="px-4 py-2.5 text-right font-bold ${Number(r) < 19 ? 'text-rose-600' : 'text-emerald-700'}">${r}%</td>
-                  <td class="px-4 py-2.5 text-center font-bold">${l.ing1kg}</td>
-                  <td class="px-4 py-2.5 text-center font-bold">${l.ing500g}</td>
-                  <td class="px-4 py-2.5 text-center font-bold">${l.ing200g}</td>
-                  <td class="px-4 py-2.5 text-[11px] text-slate-500 max-w-xs">${l.obs || "-"}</td>
+                <tr class="hover:bg-stone-50">
+                  <td class="px-5 py-3"><div class="font-medium text-slate-900">${esc(l.lote)}</div><div class="text-[11px] text-stone-400">${esc(l.batch)} · FOST ${esc(l.fost || '-')}</div></td>
+                  <td class="px-5 py-3">${esc(l.producto)}</td>
+                  <td class="px-5 py-3 font-mono text-stone-600">${esc(l.fechaVenc)}</td>
+                  <td class="px-5 py-3 text-right">${num(l.mpKg)}</td>
+                  <td class="px-5 py-3 text-right ${Number(r) < 19 ? 'text-rose-700' : 'text-slate-900'}">${r}%</td>
+                  <td class="px-5 py-3 text-center">${num(l.desp1kg)}</td>
+                  <td class="px-5 py-3 text-center">${num(l.desp500g)}</td>
+                  <td class="px-5 py-3 text-center">${num(l.desp200g)}</td>
+                  <td class="px-5 py-3 text-[11px] text-stone-500 max-w-xs">${esc(l.obs || "-")}</td>
+                  <td class="px-5 py-3 text-center whitespace-nowrap"><button onclick="openEditLoteModal(${idx})" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button></td>
                 </tr>`;
             }).join("")}
           </tbody>
@@ -1398,116 +1223,151 @@ function renderCITE() {
 }
 
 function openNewLoteModal() {
-  openModal(`
-    <div class="p-5 space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="font-extrabold text-lg">Recibir Nuevo Lote del CITE</h3>
-        <button onclick="closeModal()" class="text-slate-400 font-bold text-lg">✕</button>
+  openModal(loteFormHTML({ batch: "Batch 3", fost: "", lote: "", producto: "Pulpa Maracuyá Sin Semilla Pasteurizada", fechaProd: todayStr(), fechaVenc: "", mpKg: 200, desp1kg: 0, desp500g: 0, desp200g: 0, obs: "" }, true));
+}
+
+function openEditLoteModal(idx) {
+  const l = state.lotes[idx];
+  if (!l) return;
+  openModal(loteFormHTML(l, false, idx));
+}
+
+function loteFormHTML(l, isNew, idx) {
+  return `
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <h3 class="font-semibold text-base text-slate-900">${isNew ? "Recibir nuevo lote del CITE" : "Editar lote " + esc(l.lote)}</h3>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-xs font-bold text-slate-600 block mb-1">Batch</label><input id="nlBatch" type="text" value="Batch 3" class="w-full border rounded-xl px-3 py-2 text-xs font-bold" /></div>
-        <div><label class="text-xs font-bold text-slate-600 block mb-1">N° Lote *</label><input id="nlLote" type="text" placeholder="Ej. 3500101" class="w-full border rounded-xl px-3 py-2 text-xs font-bold" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Batch</label><input id="elBatch" type="text" value="${esc(l.batch)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">N° de lote *</label><input id="elLote" type="text" value="${esc(l.lote)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
       </div>
       <div>
-        <label class="text-xs font-bold text-slate-600 block mb-1">Producto</label>
-        <select id="nlProd" class="w-full border rounded-xl px-3 py-2 text-xs font-bold">
-          <option>Pulpa sin semilla pasteurizada</option>
-          <option>Pulpa con semilla congelada</option>
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">Producto</label>
+        <select id="elProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
+          <option ${l.producto === "Pulpa Maracuyá Sin Semilla Pasteurizada" ? "selected" : ""}>Pulpa Maracuyá Sin Semilla Pasteurizada</option>
+          <option ${l.producto === "Pulpa Maracuyá Con Semilla Congelada" ? "selected" : ""}>Pulpa Maracuyá Con Semilla Congelada</option>
         </select>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-xs font-bold text-slate-600 block mb-1">Fecha Producción</label><input id="nlFProd" type="date" value="${todayStr()}" class="w-full border rounded-xl px-3 py-2 text-xs" /></div>
-        <div><label class="text-xs font-bold text-slate-600 block mb-1">Fecha Vencimiento *</label><input id="nlFVenc" type="date" class="w-full border rounded-xl px-3 py-2 text-xs" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha de producción</label><input id="elFProd" type="date" value="${esc(l.fechaProd)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha de vencimiento *</label><input id="elFVenc" type="date" value="${esc(l.fechaVenc)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-xs font-bold text-slate-600 block mb-1">Fruta Enviada MP (kg)</label><input id="nlMP" type="number" step="0.1" value="200" class="w-full border rounded-xl px-3 py-2 text-xs" /></div>
-        <div><label class="text-xs font-bold text-slate-600 block mb-1">FOST / Cotización</label><input id="nlFost" type="text" placeholder="Ej. 41000-1" class="w-full border rounded-xl px-3 py-2 text-xs" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Fruta enviada (kg)</label><input id="elMP" type="number" step="0.1" value="${num(l.mpKg)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">FOST / cotización</label><input id="elFost" type="text" value="${esc(l.fost)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
       </div>
-      <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl space-y-2">
-        <div class="text-xs font-bold text-amber-900">Bolsas recibidas en Almacén Bien Food:</div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="text-[11px] font-bold block">1 kg</label><input id="nl1kg" type="number" min="0" value="0" class="w-full bg-white border rounded-lg px-2 py-1.5 text-sm font-bold text-center" /></div>
-          <div><label class="text-[11px] font-bold block">500 g</label><input id="nl500g" type="number" min="0" value="0" class="w-full bg-white border rounded-lg px-2 py-1.5 text-sm font-bold text-center" /></div>
-          <div><label class="text-[11px] font-bold block">200 g</label><input id="nl200g" type="number" min="0" value="0" class="w-full bg-white border rounded-lg px-2 py-1.5 text-sm font-bold text-center" /></div>
+      <div class="bg-stone-50 border border-stone-200 p-4 rounded-lg space-y-3">
+        <div class="text-xs font-medium text-stone-600">Bolsas recibidas en almacén</div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="text-[11px] text-stone-500 block mb-1">1 kg</label><input id="el1kg" type="number" min="0" value="${num(l.desp1kg)}" class="w-full bg-white border border-stone-200 rounded-md px-2 py-1.5 text-sm text-center" /></div>
+          <div><label class="text-[11px] text-stone-500 block mb-1">500 g</label><input id="el500g" type="number" min="0" value="${num(l.desp500g)}" class="w-full bg-white border border-stone-200 rounded-md px-2 py-1.5 text-sm text-center" /></div>
+          <div><label class="text-[11px] text-stone-500 block mb-1">200 g</label><input id="el200g" type="number" min="0" value="${num(l.desp200g)}" class="w-full bg-white border border-stone-200 rounded-md px-2 py-1.5 text-sm text-center" /></div>
         </div>
       </div>
-      <div><label class="text-xs font-bold text-slate-600 block mb-1">Parámetros / Observaciones</label><input id="nlObs" type="text" placeholder="°Brix, pH, ensayos..." class="w-full border rounded-xl px-3 py-2 text-xs" /></div>
-      <button onclick="saveNewLote()" class="w-full py-3 rounded-xl bg-orange-600 text-white font-extrabold text-sm">Guardar Lote y Sumar al Stock</button>
-    </div>
-  `);
+      <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Parámetros / observaciones</label><input id="elObs" type="text" value="${esc(l.obs)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="${isNew ? "saveNewLote()" : `saveEditLote(${idx})`}" class="flex-1 py-2.5 rounded-md text-sm font-medium btn-primary">${isNew ? "Guardar lote y sumar al stock" : "Guardar cambios"}</button>
+        ${isNew ? "" : `<button onclick="deleteLote(${idx})" class="px-4 py-2.5 rounded-md text-xs text-stone-500 hover:text-rose-700 border border-stone-200 hover:border-rose-200">Eliminar</button>`}
+      </div>
+    </div>`;
 }
 
-async function saveNewLote() {
-  const lote = (document.getElementById("nlLote").value || "").trim();
-  if (!lote) return showToast("Ingresa el número de lote", "err");
-  const u1 = parseInt(document.getElementById("nl1kg").value || 0, 10);
-  const u500 = parseInt(document.getElementById("nl500g").value || 0, 10);
-  const u200 = parseInt(document.getElementById("nl200g").value || 0, 10);
-  const pulpaKg = Number((u1 * 1 + u500 * 0.5 + u200 * 0.2).toFixed(2));
-
-  const obj = {
-    id: "LOT-" + lote,
-    batch: document.getElementById("nlBatch").value.trim(),
-    fost: document.getElementById("nlFost").value.trim(),
-    lote,
-    producto: document.getElementById("nlProd").value,
-    fechaProd: document.getElementById("nlFProd").value,
-    fechaDesp: todayStr(),
-    fechaVenc: document.getElementById("nlFVenc").value || "2027-12-31",
-    mpKg: parseFloat(document.getElementById("nlMP").value || 0),
-    pulpaKg,
-    ing1kg: u1,
-    ing500g: u500,
-    ing200g: u200,
-    saldoKg: 0,
-    obs: document.getElementById("nlObs").value.trim()
+function readLoteForm() {
+  const u1 = parseInt(document.getElementById("el1kg").value || 0, 10);
+  const u500 = parseInt(document.getElementById("el500g").value || 0, 10);
+  const u200 = parseInt(document.getElementById("el200g").value || 0, 10);
+  return {
+    batch: document.getElementById("elBatch").value.trim(),
+    fost: document.getElementById("elFost").value.trim(),
+    lote: document.getElementById("elLote").value.trim(),
+    producto: document.getElementById("elProd").value,
+    fechaProd: document.getElementById("elFProd").value,
+    fechaRecepcion: todayStr(),
+    fechaVenc: document.getElementById("elFVenc").value,
+    mpKg: parseFloat(document.getElementById("elMP").value || 0),
+    prodKg: Number((u1 + u500 * 0.5 + u200 * 0.2).toFixed(2)),
+    desp1kg: u1, desp500g: u500, desp200g: u200,
+    saldoKg: 0, brix: 0, ph: 0, acidez: 0,
+    obs: document.getElementById("elObs").value.trim()
   };
-  state.lotes.push(obj);
-  saveLocalState();
+}
+
+function saveNewLote() {
+  const data = readLoteForm();
+  if (!data.lote) return showToast("Ingresa el número de lote", "err");
+  data.id = uid("L");
+  state.lotes.push(data);
   closeModal();
   render();
-  showToast(`Lote ${lote} ingresado (+${pulpaKg} kg al Stock Bien Food)`, "ok");
-  await postToSheets("addLote", obj);
+  showToast(`Lote ${data.lote} ingresado`, "ok");
+  saveRecord("lotes", data);
+}
+
+function saveEditLote(idx) {
+  const data = readLoteForm();
+  if (!data.lote) return showToast("Ingresa el número de lote", "err");
+  const old = state.lotes[idx];
+  data.id = old.id;
+  data.fechaRecepcion = old.fechaRecepcion || data.fechaRecepcion;
+  state.lotes[idx] = data;
+  closeModal();
+  render();
+  showToast(`Lote ${data.lote} actualizado`, "ok");
+  saveRecord("lotes", data);
+}
+
+function deleteLote(idx) {
+  const l = state.lotes[idx];
+  if (!confirm(`¿Seguro que deseas eliminar el lote ${l.lote}?`)) return;
+  state.lotes.splice(idx, 1);
+  closeModal();
+  render();
+  showToast(`Lote ${l.lote} eliminado`, "ok");
+  deleteRecord("lotes", l.id);
 }
 
 // ============================================================
-// 8. INSUMOS Y PRÉSTAMOS CITE
+// 8. INSUMOS
 // ============================================================
 function renderInsumos() {
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Insumos y Préstamos CITE</h2>
-          <p class="text-xs text-slate-500">Control de bolsas (1kg, 500g, 200g), ácido ascórbico/sórbico y etiquetas</p>
+          <h2 class="font-semibold text-lg text-slate-900">Insumos y préstamos</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Bolsas, ácidos y etiquetas</p>
         </div>
-        <button onclick="openNewInsumoModal()" class="bg-orange-600 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">+ Registrar Insumo</button>
+        <button onclick="openInsumoModal(-1)" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Registrar insumo</button>
       </div>
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-xl border border-stone-200 overflow-x-auto">
         <table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 border-b">
+          <thead class="text-stone-500 border-b border-stone-200">
             <tr>
-              <th class="px-4 py-3">Fecha</th>
-              <th class="px-4 py-3">Insumo / Material</th>
-              <th class="px-4 py-3">Origen</th>
-              <th class="px-4 py-3">Batch</th>
-              <th class="px-4 py-3 text-right">Ingresado</th>
-              <th class="px-4 py-3 text-right">Usado</th>
-              <th class="px-4 py-3 text-right">Saldo</th>
-              <th class="px-4 py-3">Estado</th>
+              <th class="px-5 py-3 font-medium">Fecha</th>
+              <th class="px-5 py-3 font-medium">Insumo</th>
+              <th class="px-5 py-3 font-medium">Origen</th>
+              <th class="px-5 py-3 font-medium">Batch</th>
+              <th class="px-5 py-3 font-medium text-right">Ingresado</th>
+              <th class="px-5 py-3 font-medium text-right">Usado</th>
+              <th class="px-5 py-3 font-medium text-right">Saldo</th>
+              <th class="px-5 py-3 font-medium">Estado</th>
+              <th class="px-5 py-3 font-medium text-center">Acciones</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${state.insumos.map(i => `
-              <tr>
-                <td class="px-4 py-2.5">${i.fecha}</td>
-                <td class="px-4 py-2.5 font-bold">${i.insumo} <span class="text-slate-400 font-normal">(${i.unidad})</span></td>
-                <td class="px-4 py-2.5">${i.origen}</td>
-                <td class="px-4 py-2.5">${i.batch}</td>
-                <td class="px-4 py-2.5 text-right font-semibold">${i.ingresado}</td>
-                <td class="px-4 py-2.5 text-right">${i.usado}</td>
-                <td class="px-4 py-2.5 text-right font-extrabold">${Number(i.ingresado) - Number(i.usado)}</td>
-                <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${i.estado === 'Conciliado' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${i.estado}</span></td>
+          <tbody class="divide-y divide-stone-100">
+            ${state.insumos.map((i, idx) => `
+              <tr class="hover:bg-stone-50">
+                <td class="px-5 py-3">${esc(i.fecha)}</td>
+                <td class="px-5 py-3 font-medium text-slate-800">${esc(i.nombre)} <span class="text-stone-400 font-normal">(${esc(i.unidad)})</span></td>
+                <td class="px-5 py-3">${esc(i.origen)}</td>
+                <td class="px-5 py-3">${esc(i.batch)}</td>
+                <td class="px-5 py-3 text-right">${num(i.ingresado)}</td>
+                <td class="px-5 py-3 text-right">${num(i.usado)}</td>
+                <td class="px-5 py-3 text-right font-medium">${num(i.ingresado) - num(i.usado)}</td>
+                <td class="px-5 py-3"><span class="px-2 py-0.5 rounded ${i.estado === 'En Stock' ? 'badge-ok' : 'badge-warn'}">${esc(i.estado)}</span></td>
+                <td class="px-5 py-3 text-center"><button onclick="openInsumoModal(${idx})" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -1515,98 +1375,118 @@ function renderInsumos() {
     </div>`;
 }
 
-function openNewInsumoModal() {
+function openInsumoModal(idx) {
+  const i = idx >= 0 ? state.insumos[idx] : { nombre: "", categoria: "", unidad: "und", origen: "Compra Propia", batch: "Batch 3", ingresado: 0, usado: 0, estado: "En Stock", obs: "", fecha: todayStr() };
+  const isNew = idx < 0;
   openModal(`
-    <div class="p-5 space-y-3">
-      <div class="flex justify-between items-center border-b pb-2"><h3 class="font-extrabold">Registrar Insumo / Préstamo</h3><button onclick="closeModal()">✕</button></div>
-      <input id="inNom" type="text" placeholder="Ej. Bolsas 1 kg / Ácido ascórbico" class="w-full border rounded-xl px-3 py-2 text-xs font-bold" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="inUni" type="text" value="Unidades" class="border rounded-xl px-3 py-2 text-xs" />
-        <select id="inOri" class="border rounded-xl px-3 py-2 text-xs"><option>Compra Propia</option><option>Préstamo CITE</option></select>
+    <div class="p-6 space-y-4">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <h3 class="font-semibold text-base text-slate-900">${isNew ? "Registrar insumo" : "Editar insumo"}</h3>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
-      <div class="grid grid-cols-3 gap-2">
-        <input id="inBatch" type="text" value="Batch 3" class="border rounded-xl px-3 py-2 text-xs" />
-        <input id="inIng" type="number" placeholder="Ingresado" class="border rounded-xl px-3 py-2 text-xs font-bold" />
-        <input id="inUsa" type="number" value="0" placeholder="Usado" class="border rounded-xl px-3 py-2 text-xs" />
+      <input id="inNom" type="text" value="${esc(i.nombre)}" placeholder="Nombre del insumo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-3">
+        <input id="inUni" type="text" value="${esc(i.unidad)}" placeholder="Unidad" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        <select id="inOri" class="border border-stone-200 rounded-md px-3 py-2 text-sm">
+          ${["Compra Propia", "Préstamo CITE", "Incluido Maquila"].map(o => `<option ${i.origen === o ? "selected" : ""}>${o}</option>`).join("")}
+        </select>
       </div>
-      <button onclick="saveInsumo()" class="w-full py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs">Guardar Insumo</button>
-    </div>
-  `);
+      <div class="grid grid-cols-3 gap-3">
+        <input id="inBatch" type="text" value="${esc(i.batch)}" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        <input id="inIng" type="number" value="${num(i.ingresado)}" placeholder="Ingresado" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        <input id="inUsa" type="number" value="${num(i.usado)}" placeholder="Usado" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
+      </div>
+      <select id="inEst" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
+        ${["En Stock", "Pendiente Devolver", "Conciliado", "Cerrado"].map(o => `<option ${i.estado === o ? "selected" : ""}>${o}</option>`).join("")}
+      </select>
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveInsumo(${idx})" class="flex-1 py-2.5 rounded-md text-sm font-medium btn-primary">${isNew ? "Guardar insumo" : "Guardar cambios"}</button>
+        ${isNew ? "" : `<button onclick="deleteInsumo(${idx})" class="px-4 py-2.5 rounded-md text-xs text-stone-500 hover:text-rose-700 border border-stone-200 hover:border-rose-200">Eliminar</button>`}
+      </div>
+    </div>`);
 }
 
-async function saveInsumo() {
+function saveInsumo(idx) {
+  const nombre = document.getElementById("inNom").value.trim();
+  if (!nombre) return showToast("Ingresa el nombre del insumo", "err");
+  const base = idx >= 0 ? state.insumos[idx] : { id: uid("I"), fecha: todayStr(), categoria: "", obs: "" };
   const obj = {
-    id: "INS-" + Date.now().toString().slice(-4),
-    fecha: todayStr(),
-    insumo: document.getElementById("inNom").value.trim(),
-    unidad: document.getElementById("inUni").value,
+    ...base,
+    nombre,
+    unidad: document.getElementById("inUni").value.trim(),
     origen: document.getElementById("inOri").value,
-    batch: document.getElementById("inBatch").value,
-    ingresado: Number(document.getElementById("inIng").value || 0),
-    usado: Number(document.getElementById("inUsa").value || 0),
-    estado: "Por conciliar",
-    obs: ""
+    batch: document.getElementById("inBatch").value.trim(),
+    ingresado: num(document.getElementById("inIng").value),
+    usado: num(document.getElementById("inUsa").value),
+    estado: document.getElementById("inEst").value
   };
-  if (!obj.insumo) return showToast("Ingresa el nombre del insumo", "err");
-  state.insumos.unshift(obj);
-  saveLocalState();
+  if (idx >= 0) state.insumos[idx] = obj; else state.insumos.unshift(obj);
   closeModal();
   render();
-  showToast("Insumo registrado", "ok");
-  await postToSheets("addInsumo", obj);
+  showToast("Insumo guardado", "ok");
+  saveRecord("insumos", obj);
+}
+
+function deleteInsumo(idx) {
+  const i = state.insumos[idx];
+  if (!i || !confirm("¿Eliminar este insumo?")) return;
+  state.insumos.splice(idx, 1);
+  closeModal();
+  render();
+  showToast("Insumo eliminado", "ok");
+  deleteRecord("insumos", i.id);
 }
 
 // ============================================================
-// 9. GASTOS Y FINANZAS (IGV AUTOMÁTICO, FLETES, IMPREVISTOS)
+// 9. GASTOS
 // ============================================================
 function renderGastos() {
-  const totalGastos = state.gastos.reduce((s, g) => s + Number(g.total || 0), 0);
-  const totalIGV = state.gastos.reduce((s, g) => s + Number(g.igv || 0), 0);
-  const totalVentas = state.pedidos.filter(p => p.tipoSalida === "Venta").reduce((s, p) => s + Number(p.total || 0), 0);
+  const totalGastos = state.gastos.reduce((s, g) => s + num(g.total), 0);
+  const totalIGV = state.gastos.reduce((s, g) => s + num(g.igv), 0);
+  const totalVentas = state.salidas.filter(s => s.tipo === "Venta").reduce((s, p) => s + num(p.total), 0);
   const margen = totalVentas - totalGastos;
-
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Control Financiero, Maquila, Fletes e Imprevistos</h2>
-          <p class="text-xs text-slate-500">Cálculo automático de IGV (18%) y balance operativo</p>
+          <h2 class="font-semibold text-lg text-slate-900">Gastos y finanzas</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Cálculo automático de IGV (18%) y balance operativo</p>
         </div>
-        <button onclick="openNewGastoModal()" class="bg-orange-600 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">+ Registrar Gasto</button>
+        <button onclick="openGastoModal(-1)" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Registrar gasto</button>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Ventas Facturadas</div><div class="text-xl font-extrabold text-emerald-600 mt-1">${fmtMoney(totalVentas)}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Total Gastos</div><div class="text-xl font-extrabold text-rose-600 mt-1">${fmtMoney(totalGastos)}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Crédito Fiscal IGV</div><div class="text-xl font-extrabold text-sky-600 mt-1">${fmtMoney(totalIGV)}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs font-bold text-slate-500 uppercase">Flujo Neto</div><div class="text-xl font-extrabold ${margen >= 0 ? 'text-slate-900' : 'text-rose-600'} mt-1">${fmtMoney(margen)}</div></div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Ventas</div><div class="text-xl font-semibold text-slate-900 mt-1.5">${fmtMoney(totalVentas)}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Total gastos</div><div class="text-xl font-semibold text-slate-900 mt-1.5">${fmtMoney(totalGastos)}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Crédito fiscal IGV</div><div class="text-xl font-semibold text-slate-900 mt-1.5">${fmtMoney(totalIGV)}</div></div>
+        <div class="bg-white p-5 rounded-xl border border-stone-200"><div class="text-xs font-medium text-stone-500">Flujo neto</div><div class="text-xl font-semibold ${margen >= 0 ? 'text-slate-900' : 'text-rose-700'} mt-1.5">${fmtMoney(margen)}</div></div>
       </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-xl border border-stone-200 overflow-x-auto">
         <table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 border-b">
+          <thead class="text-stone-500 border-b border-stone-200">
             <tr>
-              <th class="px-4 py-3">Fecha</th>
-              <th class="px-4 py-3">Proveedor</th>
-              <th class="px-4 py-3">Comprobante</th>
-              <th class="px-4 py-3">Categoría</th>
-              <th class="px-4 py-3">Batch</th>
-              <th class="px-4 py-3 text-right">Valor Venta</th>
-              <th class="px-4 py-3 text-right">IGV 18%</th>
-              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-5 py-3 font-medium">Fecha</th>
+              <th class="px-5 py-3 font-medium">Proveedor</th>
+              <th class="px-5 py-3 font-medium">Comprobante</th>
+              <th class="px-5 py-3 font-medium">Categoría</th>
+              <th class="px-5 py-3 font-medium">Batch</th>
+              <th class="px-5 py-3 font-medium text-right">Valor venta</th>
+              <th class="px-5 py-3 font-medium text-right">IGV 18%</th>
+              <th class="px-5 py-3 font-medium text-right">Total</th>
+              <th class="px-5 py-3 font-medium text-center">Acciones</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${state.gastos.map(g => `
-              <tr>
-                <td class="px-4 py-2.5">${g.fecha}</td>
-                <td class="px-4 py-2.5 font-bold">${g.proveedor}</td>
-                <td class="px-4 py-2.5 font-mono">${g.comprobante}</td>
-                <td class="px-4 py-2.5">${g.categoria}</td>
-                <td class="px-4 py-2.5">${g.batch}</td>
-                <td class="px-4 py-2.5 text-right">${fmtMoney(g.valorVenta)}</td>
-                <td class="px-4 py-2.5 text-right text-sky-600">${fmtMoney(g.igv)}</td>
-                <td class="px-4 py-2.5 text-right font-extrabold">${fmtMoney(g.total)}</td>
+          <tbody class="divide-y divide-stone-100">
+            ${state.gastos.map((g, idx) => `
+              <tr class="hover:bg-stone-50">
+                <td class="px-5 py-3">${esc(g.fecha)}</td>
+                <td class="px-5 py-3 font-medium text-slate-800">${esc(g.proveedor)}</td>
+                <td class="px-5 py-3 font-mono text-stone-600">${esc(g.numDoc)}</td>
+                <td class="px-5 py-3">${esc(g.categoria)}</td>
+                <td class="px-5 py-3">${esc(g.batch)}</td>
+                <td class="px-5 py-3 text-right">${fmtMoney(g.valorVenta)}</td>
+                <td class="px-5 py-3 text-right text-stone-600">${fmtMoney(g.igv)}</td>
+                <td class="px-5 py-3 text-right font-medium">${fmtMoney(g.total)}</td>
+                <td class="px-5 py-3 text-center"><button onclick="openGastoModal(${idx})" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -1614,103 +1494,154 @@ function renderGastos() {
     </div>`;
 }
 
-function openNewGastoModal() {
+function openGastoModal(idx) {
+  const g = idx >= 0 ? state.gastos[idx] : { proveedor: "", numDoc: "", categoria: "Maquila CITE", batch: "Batch 2", total: 0, igv: 0, fecha: todayStr(), tipoDoc: "Factura", voucher: "", estado: "Pagado" };
+  const isNew = idx < 0;
+  const conIgv = num(g.igv) > 0 || isNew;
   openModal(`
-    <div class="p-5 space-y-3">
-      <div class="flex justify-between items-center border-b pb-2"><h3 class="font-extrabold">Nuevo Gasto / Flete / Imprevisto</h3><button onclick="closeModal()">✕</button></div>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="gaProv" type="text" placeholder="Proveedor (Ej. CITE / Transporte)" class="border rounded-xl px-3 py-2 text-xs font-bold" />
-        <input id="gaComp" type="text" placeholder="N° Factura / Recibo" class="border rounded-xl px-3 py-2 text-xs" />
+    <div class="p-6 space-y-4">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <h3 class="font-semibold text-base text-slate-900">${isNew ? "Nuevo gasto" : "Editar gasto"}</h3>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <select id="gaCat" class="border rounded-xl px-3 py-2 text-xs font-semibold">
-          <option>Maquila / Soporte Productivo</option>
-          <option>Ensayos de Laboratorio</option>
-          <option>Materia Prima - Fruta</option>
-          <option>Insumos y Empaques</option>
-          <option>Flete y Logística</option>
-          <option>Imprevistos / Otros</option>
+      <div class="grid grid-cols-2 gap-3">
+        <input id="gaProv" type="text" value="${esc(g.proveedor)}" placeholder="Proveedor" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        <input id="gaComp" type="text" value="${esc(g.numDoc)}" placeholder="N° factura / recibo" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <select id="gaCat" class="border border-stone-200 rounded-md px-3 py-2 text-sm">
+          ${["Maquila CITE", "Ensayos de Laboratorio", "Asistencia Técnica / Legal", "Materia prima - fruta", "Insumos y empaques", "Flete y logística", "Imprevistos / otros"].map(o => `<option ${g.categoria === o ? "selected" : ""}>${o}</option>`).join("")}
         </select>
-        <input id="gaBatch" type="text" value="Batch 2" class="border rounded-xl px-3 py-2 text-xs" />
+        <input id="gaBatch" type="text" value="${esc(g.batch)}" placeholder="Batch" class="border border-stone-200 rounded-md px-3 py-2 text-sm" />
       </div>
-      <div class="grid grid-cols-2 gap-2 items-center">
+      <div class="grid grid-cols-2 gap-3 items-end">
         <div>
-          <label class="text-[11px] font-bold text-slate-500">Importe Total (S/)</label>
-          <input id="gaTotal" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-xl px-3 py-2 text-sm font-extrabold" />
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Importe total (S/)</label>
+          <input id="gaTotal" type="number" step="0.01" value="${num(g.total) || ""}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
         </div>
-        <label class="flex items-center gap-2 text-xs font-semibold mt-4">
-          <input id="gaConIgv" type="checkbox" checked class="w-4 h-4" /> Incluye IGV (18%)
-        </label>
+        <label class="flex items-center gap-2 text-xs text-stone-600 pb-2"><input id="gaConIgv" type="checkbox" ${conIgv ? "checked" : ""} class="w-4 h-4" /> Incluye IGV (18%)</label>
       </div>
-      <button onclick="saveGasto()" class="w-full py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs">Registrar Gasto</button>
-    </div>
-  `);
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveGasto(${idx})" class="flex-1 py-2.5 rounded-md text-sm font-medium btn-primary">${isNew ? "Registrar gasto" : "Guardar cambios"}</button>
+        ${isNew ? "" : `<button onclick="deleteGasto(${idx})" class="px-4 py-2.5 rounded-md text-xs text-stone-500 hover:text-rose-700 border border-stone-200 hover:border-rose-200">Eliminar</button>`}
+      </div>
+    </div>`);
 }
 
-async function saveGasto() {
+function saveGasto(idx) {
   const total = parseFloat(document.getElementById("gaTotal").value || 0);
   if (total <= 0) return showToast("Ingresa un monto válido", "err");
   const conIgv = document.getElementById("gaConIgv").checked;
   const valorVenta = conIgv ? Number((total / 1.18).toFixed(2)) : total;
   const igv = conIgv ? Number((total - valorVenta).toFixed(2)) : 0;
-
+  const base = idx >= 0 ? state.gastos[idx] : { id: uid("G"), fecha: todayStr(), tipoDoc: conIgv ? "Factura" : "Recibo", voucher: "-", estado: "Pagado" };
   const obj = {
-    id: "GAS-" + Date.now().toString().slice(-4),
-    fecha: todayStr(),
+    ...base,
     proveedor: document.getElementById("gaProv").value.trim() || "Varios",
-    tipoDoc: conIgv ? "Factura" : "Recibo",
-    comprobante: document.getElementById("gaComp").value.trim() || "-",
+    numDoc: document.getElementById("gaComp").value.trim() || "-",
     categoria: document.getElementById("gaCat").value,
-    batch: document.getElementById("gaBatch").value,
-    valorVenta, igv, total, voucher: "-", estado: "Pagado"
+    batch: document.getElementById("gaBatch").value.trim(),
+    valorVenta, igv, total
   };
-  state.gastos.unshift(obj);
-  saveLocalState();
+  if (idx >= 0) state.gastos[idx] = obj; else state.gastos.unshift(obj);
   closeModal();
   render();
-  showToast("Gasto registrado correctamente", "ok");
-  await postToSheets("addGasto", obj);
+  showToast("Gasto guardado", "ok");
+  saveRecord("gastos", obj);
+}
+
+function deleteGasto(idx) {
+  const g = state.gastos[idx];
+  if (!g || !confirm("¿Eliminar este gasto?")) return;
+  state.gastos.splice(idx, 1);
+  closeModal();
+  render();
+  showToast("Gasto eliminado", "ok");
+  deleteRecord("gastos", g.id);
 }
 
 // ============================================================
-// 10. CONEXIÓN SHEETS
+// 10. CONEXIÓN
 // ============================================================
 function renderConfig() {
   return `
-    <div class="max-w-2xl mx-auto bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+    <div class="max-w-2xl mx-auto bg-white p-6 rounded-xl border border-stone-200 space-y-6">
       <div>
-        <h2 class="font-extrabold text-lg text-slate-900">Conexión con Google Sheets</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Tu enlace oficial de Google Apps Script (/exec) ya está conectado por defecto.</p>
+        <h2 class="font-semibold text-lg text-slate-900">Conexión con Google Sheets</h2>
+        <p class="text-xs text-stone-500 mt-0.5">Los cambios se sincronizan automáticamente cada ${POLL_MS / 1000} segundos.</p>
       </div>
       <div>
-        <label class="text-xs font-bold text-slate-600 block mb-1">URL del Web App (Apps Script /exec)</label>
-        <input id="cfgUrl" type="text" value="${getScriptUrl()}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-mono bg-slate-50" />
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">URL del Web App (/exec)</label>
+        <input id="cfgUrl" type="text" value="${esc(getScriptUrl())}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-xs font-mono bg-stone-50" />
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="saveConfigUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">Guardar URL y Probar</button>
-        <button onclick="syncFromSheets()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">↻ Sincronizar Ahora</button>
-        <button onclick="resetDemoData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold ml-auto">Restaurar datos base</button>
+        <button onclick="saveConfigUrl()" class="btn-primary px-4 py-2 rounded-md text-xs font-medium">Guardar y probar</button>
+        <button onclick="pollNow()" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Sincronizar ahora</button>
       </div>
     </div>`;
 }
 
 function saveConfigUrl() {
-  const url = document.getElementById("cfgUrl").value.trim();
-  localStorage.setItem("pulpasya_script_url", url);
-  syncFromSheets();
+  localStorage.setItem("pulpasya_script_url", document.getElementById("cfgUrl").value.trim());
+  pollNow();
+  showToast("URL guardada", "ok");
 }
 
-function resetDemoData() {
-  if (!confirm("¿Restaurar los datos locales iniciales del Excel?")) return;
-  localStorage.removeItem(STORAGE_KEY);
-  state = loadLocalState();
-  render();
-  showToast("Datos locales restaurados", "ok");
+// ============================================================
+// IMPORTAR EXCEL
+// ============================================================
+function openExcelImportModal() {
+  openModal(`
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <div>
+          <h3 class="font-semibold text-base text-slate-900">Importar desde Excel</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Se agregan al sistema y se guardan en Sheets</p>
+        </div>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
+      </div>
+      <label class="block border border-dashed border-stone-300 hover:border-stone-400 bg-stone-50 rounded-xl p-8 text-center cursor-pointer transition">
+        <input type="file" accept=".xlsx,.xls" onchange="handleExcelFile(event)" class="hidden" />
+        <div class="font-medium text-sm text-slate-800">Selecciona tu archivo Excel (.xlsx)</div>
+        <div class="text-xs text-stone-500 mt-1">Hojas: Clientes, Insumos, Gastos</div>
+      </label>
+    </div>`);
 }
 
-// INICIALIZAR
+function handleExcelFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  if (typeof XLSX === "undefined") return showToast("Librería Excel cargando, intenta de nuevo", "err");
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const rows = name => wb.Sheets[name] ? XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "" }) : [];
+      const nuevos = {
+        clientes: rows("Clientes").map(r => ({ id: uid("CLI"), nombre: String(r.Nombre || "").toUpperCase(), rucDni: String(r.RUC_DNI || ""), telefono: String(r.Telefono || ""), tipo: String(r.Tipo || "Minorista"), diasCredito: num(r.Dias_Credito), direccion: String(r.Direccion || ""), obs: String(r.Obs || "") })).filter(x => x.nombre),
+        insumos: rows("Insumos").map(r => ({ id: uid("I"), fecha: String(r.Fecha || todayStr()), nombre: String(r.Nombre || ""), categoria: "", unidad: String(r.Unidad || "und"), origen: String(r.Origen || "Compra Propia"), batch: String(r.Batch || ""), ingresado: num(r.Ingresado), usado: num(r.Usado), estado: String(r.Estado || "En Stock"), obs: "" })).filter(x => x.nombre),
+        gastos: rows("Gastos").map(r => ({ id: uid("G"), fecha: String(r.Fecha || todayStr()), proveedor: String(r.Proveedor || "Varios"), tipoDoc: "Factura", numDoc: String(r.Comprobante || "-"), categoria: String(r.Categoria || "Otros"), batch: String(r.Batch || ""), valorVenta: num(r.Valor_Venta), igv: num(r.IGV), total: num(r.Total), voucher: "-", estado: "Pagado" })).filter(x => x.total > 0)
+      };
+      let count = 0;
+      for (const k of Object.keys(nuevos)) {
+        for (const obj of nuevos[k]) { state[k].unshift(obj); count++; saveRecord(k, obj); }
+      }
+      closeModal();
+      render();
+      showToast(`${count} registros importados`, "ok");
+    } catch (err) {
+      console.error(err);
+      showToast("No se pudo leer el Excel", "err");
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ============================================================
+// INICIO
+// ============================================================
 render();
-syncFromSheets();
+startRealtime();
 </script>
 </body>
 </html>
