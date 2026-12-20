@@ -66,6 +66,7 @@
 // ============================================================
 const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWiUzKxZLUY_qU2ai8dmNCo3M2uNOuLvzZI0ccESU5szbrKgAGiy7q1SlNX_uUZeUm/exec";
 const POLL_MS = 7000;
+const ADMIN_PASSWORD = "122025";
 
 function getScriptUrl() {
   return localStorage.getItem("pulpasya_script_url") || DEFAULT_SCRIPT_URL;
@@ -94,10 +95,12 @@ let posCliente = "JABITAS B2B";
 let posSearch = "";
 let posCatFilter = "Todos";
 let posTipoSalida = "Venta";
+let posFecha = null; // se asigna con hoy al iniciar
 let pendingWrites = 0;
 let lastSnapshot = "";
 let pollTimer = null;
 let loadedOnce = false;
+let pendingAction = null;
 
 // ============================================================
 // UTILIDADES
@@ -129,6 +132,7 @@ function closeModal() {
   const b = document.getElementById("modalBackdrop");
   b.classList.add("hidden");
   b.classList.remove("flex");
+  pendingAction = null;
 }
 function hasOpenModal() {
   return !document.getElementById("modalBackdrop").classList.contains("hidden");
@@ -156,6 +160,44 @@ function setSyncStatus(status, text) {
 }
 
 // ============================================================
+// CONTRASEÑA PARA ACCIONES SENSIBLES
+// ============================================================
+function askPassword(titulo, descripcion, onOk) {
+  pendingAction = onOk;
+  openModal(`
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <div>
+          <h3 class="font-semibold text-base text-slate-900">${esc(titulo)}</h3>
+          <p class="text-xs text-stone-500 mt-0.5">${esc(descripcion)}</p>
+        </div>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">Contraseña</label>
+        <input id="pwdInput" type="password" placeholder="Ingresa la contraseña" onkeydown="if(event.key==='Enter') confirmPassword()" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+      </div>
+      <button onclick="confirmPassword()" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Confirmar</button>
+    </div>`);
+  setTimeout(() => { const el = document.getElementById("pwdInput"); if (el) el.focus(); }, 50);
+}
+
+function confirmPassword() {
+  const input = document.getElementById("pwdInput");
+  if (!input) return;
+  if (input.value !== ADMIN_PASSWORD) {
+    showToast("Contraseña incorrecta", "err");
+    input.value = "";
+    input.focus();
+    return;
+  }
+  const fn = pendingAction;
+  pendingAction = null;
+  closeModal();
+  if (fn) fn();
+}
+
+// ============================================================
 // SINCRONIZACIÓN EN TIEMPO REAL CON GOOGLE SHEETS
 // ============================================================
 function snapshotOf(d) {
@@ -176,6 +218,8 @@ function applyServerData(d) {
   if (snap === lastSnapshot) return;
   lastSnapshot = snap;
   COLLECTIONS.forEach(k => { state[k] = Array.isArray(d[k]) ? d[k] : []; });
+  // El catálogo en Sheets usa "productoBase"; lo normalizamos a "producto"
+  state.catalogo = state.catalogo.map(c => ({ ...c, producto: c.productoBase || c.producto || "" }));
   state.conteoFisico = d.conteoFisico || {};
   refreshScreen();
 }
@@ -442,6 +486,10 @@ function renderPOS() {
               <button onclick="posTipoSalida='${t}'; render();" class="py-1.5 rounded-md text-xs border transition ${posTipoSalida === t ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'}">${t === 'Muestra Gratis' ? 'Muestra' : t}</button>
             `).join("")}
           </div>
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <span class="text-xs font-medium text-stone-500">Fecha de la venta</span>
+            <input type="date" value="${posFecha}" onchange="posFecha=this.value;" class="border border-stone-200 rounded-md px-2 py-1.5 text-xs text-slate-700" />
+          </div>
         </div>
         <div class="p-4 space-y-2.5 max-h-[420px] overflow-y-auto scrollbar-thin bg-stone-50/50">${cartHtml}</div>
         <div class="p-4 border-t border-stone-200 space-y-3">
@@ -559,13 +607,13 @@ function openCheckoutModal() {
           </div>
           <div>
             <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
-            <input id="chkFecha" type="date" value="${todayStr()}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+            <input id="chkFecha" type="date" value="${posFecha}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
           </div>
         </div>
       </div>` : `
       <div>
         <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
-        <input id="chkFecha" type="date" value="${todayStr()}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        <input id="chkFecha" type="date" value="${posFecha}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
         <input type="hidden" id="chkDocVal" value="Sin Doc" />
         <input type="hidden" id="chkMetodoVal" value="Cortesía" />
         <input type="hidden" id="chkPagado" value="0" />
@@ -616,7 +664,7 @@ function updateChkSaldo(total) {
 }
 
 function confirmCheckout() {
-  const fecha = document.getElementById("chkFecha").value || todayStr();
+  const fecha = document.getElementById("chkFecha").value || posFecha || todayStr();
   const tipoDoc = document.getElementById("chkDocVal").value;
   const condicion = document.getElementById("chkMetodoVal").value;
   const numDoc = document.getElementById("chkComp") ? (document.getElementById("chkComp").value || (condicion === "Crédito" ? "Pendiente" : "-")) : "-";
@@ -650,6 +698,7 @@ function confirmCheckout() {
 
   nuevas.forEach(s => state.salidas.unshift(s));
   posCart = [];
+  posFecha = todayStr();
   closeModal();
   render();
   showToast("Despacho registrado", "ok");
@@ -683,11 +732,12 @@ function renderCobranzas() {
                 <h3 class="font-semibold text-slate-900">${esc(d.cliente)}</h3>
                 <p class="text-xs text-stone-500 mt-0.5">${d.pedidos.length} pedido(s) con saldo</p>
               </div>
-              <div class="flex items-center gap-4">
-                <div class="text-right">
+              <div class="flex items-center gap-3">
+                <div class="text-right mr-2">
                   <div class="text-xs text-stone-500">Deuda total</div>
                   <div class="text-lg font-semibold text-slate-900">${fmtMoney(d.totalDeuda)}</div>
                 </div>
+                <button onclick="deleteClientDebt('${jsEsc(d.cliente)}')" class="px-3 py-2 rounded-md text-xs font-medium text-stone-500 hover:text-rose-700 border border-stone-200 hover:border-rose-200">Eliminar deuda</button>
                 <button onclick="openAbonoModal('${jsEsc(d.cliente)}', ${d.totalDeuda})" class="btn-soft px-4 py-2 rounded-md text-xs font-medium">Registrar abono</button>
               </div>
             </div>
@@ -702,6 +752,7 @@ function renderCobranzas() {
                     <th class="px-5 py-3 font-medium text-right">Total</th>
                     <th class="px-5 py-3 font-medium text-right">Abonado</th>
                     <th class="px-5 py-3 font-medium text-right">Saldo</th>
+                    <th class="px-5 py-3 font-medium text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100">
@@ -714,6 +765,11 @@ function renderCobranzas() {
                       <td class="px-5 py-3 text-right">${fmtMoney(p.total)}</td>
                       <td class="px-5 py-3 text-right text-stone-600">${fmtMoney(p.pagado)}</td>
                       <td class="px-5 py-3 text-right font-medium text-slate-900">${fmtMoney(p.deuda)}</td>
+                      <td class="px-5 py-3 text-center whitespace-nowrap">
+                        <button onclick="openEditSaleModal('${jsEsc(p.id)}')" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button>
+                        <span class="text-stone-300 mx-1">|</span>
+                        <button onclick="deleteSale('${jsEsc(p.id)}')" class="text-stone-600 hover:text-rose-700 underline underline-offset-2 text-[11px]">Eliminar</button>
+                      </td>
                     </tr>`).join("")}
                 </tbody>
               </table>
@@ -721,6 +777,99 @@ function renderCobranzas() {
           </div>`).join("")}
       </div>`}
     </div>`;
+}
+
+function deleteClientDebt(cliente) {
+  const pend = state.salidas.filter(s => s.cliente === cliente && s.tipo === "Venta" && (num(s.total) - num(s.pagado)) > 0.01);
+  if (!pend.length) return;
+  const saldo = pend.reduce((t, s) => t + (num(s.total) - num(s.pagado)), 0);
+  askPassword(
+    "Eliminar deuda",
+    `${cliente}: se eliminarán ${pend.length} pedido(s) con saldo de ${fmtMoney(saldo)}. No se puede deshacer.`,
+    () => {
+      const ids = pend.map(s => s.id);
+      state.salidas = state.salidas.filter(s => !ids.includes(s.id));
+      render();
+      showToast("Deuda eliminada", "ok");
+      ids.forEach(id => deleteRecord("salidas", id));
+    }
+  );
+}
+
+function deleteSale(id) {
+  const s = state.salidas.find(x => x.id === id);
+  if (!s) return;
+  const saldo = num(s.total) - num(s.pagado);
+  askPassword(
+    "Eliminar cuenta pendiente",
+    `${s.cliente} · ${s.producto} (${s.presentacion}) · saldo ${fmtMoney(saldo)}. No se puede deshacer.`,
+    () => {
+      state.salidas = state.salidas.filter(x => x.id !== id);
+      render();
+      showToast("Cuenta eliminada", "ok");
+      deleteRecord("salidas", id);
+    }
+  );
+}
+
+function openEditSaleModal(id) {
+  const s = state.salidas.find(x => x.id === id);
+  if (!s) return;
+  askPassword("Editar cuenta pendiente", `${s.cliente} · ${s.producto} (${s.presentacion})`, () => {
+    openModal(`
+      <div class="p-6 space-y-5">
+        <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+          <div>
+            <h3 class="font-semibold text-base text-slate-900">Editar cuenta</h3>
+            <p class="text-xs text-stone-500 mt-0.5">${esc(s.cliente)} · ${esc(s.producto)} (${esc(s.presentacion)})</p>
+          </div>
+          <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
+            <input id="esFecha" type="date" value="${esc(s.fecha)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Total (S/)</label>
+            <input id="esTotal" type="number" step="0.01" min="0" value="${num(s.total)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Pagado (S/)</label>
+            <input id="esPagado" type="number" step="0.01" min="0" value="${num(s.pagado)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Cantidad (bolsas)</label>
+            <div class="w-full bg-stone-50 border border-stone-200 text-stone-700 rounded-md px-3 py-2 text-sm">${num(s.cantidad)}</div>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Observación</label>
+          <input id="esObs" type="text" value="${esc(s.obs)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+        <button onclick="saveEditSale('${jsEsc(id)}')" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cambios</button>
+      </div>`);
+  });
+}
+
+function saveEditSale(id) {
+  const s = state.salidas.find(x => x.id === id);
+  if (!s) return;
+  const total = parseFloat(document.getElementById("esTotal").value || 0);
+  const pagado = parseFloat(document.getElementById("esPagado").value || 0);
+  if (total < 0 || pagado < 0) return showToast("Los montos no pueden ser negativos", "err");
+  if (pagado > total) return showToast("El pagado no puede ser mayor al total", "err");
+  s.fecha = document.getElementById("esFecha").value || s.fecha;
+  s.total = Number(total.toFixed(2));
+  s.pagado = Number(pagado.toFixed(2));
+  s.precioUnit = Number((total / Math.max(num(s.cantidad), 1)).toFixed(2));
+  s.obs = document.getElementById("esObs").value.trim();
+  closeModal();
+  render();
+  showToast("Cuenta actualizada", "ok");
+  saveRecord("salidas", s);
 }
 
 function openAbonoModal(cliente, deudaTotal) {
@@ -1640,6 +1789,7 @@ function handleExcelFile(evt) {
 // ============================================================
 // INICIO
 // ============================================================
+posFecha = todayStr();
 render();
 startRealtime();
 </script>
