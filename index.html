@@ -22,6 +22,9 @@
   .btn-soft:hover { background: #f5f5f3; }
   .btn-primary { background: #475569; color: #ffffff; }
   .btn-primary:hover { background: #334155; }
+  .link-action { color: #57534e; font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }
+  .link-action:hover { color: #0f172a; }
+  .link-danger:hover { color: #be123c; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -68,6 +71,14 @@ const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWiUzKxZLUY
 const POLL_MS = 7000;
 const ADMIN_PASSWORD = "122025";
 
+const PRODUCTOS = ["Pulpa Maracuyá Sin Semilla Pasteurizada", "Pulpa Maracuyá Con Semilla Congelada"];
+const PRESENTACIONES = ["1 kg", "500 g", "200 g"];
+const TIPOS_SALIDA = ["Venta", "Muestra Gratis", "Degustación", "Merma"];
+const TIPOS_DOC = ["Factura", "Boleta", "Nota de Venta", "Sin Doc"];
+const CONDICIONES = ["Contado", "Crédito"];
+const ESTADOS_COT = ["Enviada", "Aceptada", "Rechazada"];
+const TIPOS_CLIENTE = ["Mayorista B2B", "Cafetería / HORECA", "Restaurante / HORECA", "Minorista"];
+
 function getScriptUrl() {
   return localStorage.getItem("pulpasya_script_url") || DEFAULT_SCRIPT_URL;
 }
@@ -95,7 +106,7 @@ let posCliente = "JABITAS B2B";
 let posSearch = "";
 let posCatFilter = "Todos";
 let posTipoSalida = "Venta";
-let posFecha = null; // se asigna con hoy al iniciar
+let posFecha = null;
 let pendingWrites = 0;
 let lastSnapshot = "";
 let pollTimer = null;
@@ -110,9 +121,15 @@ function fmtMoney(n) {
 }
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function num(v) { return Number(v || 0); }
+function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
 function uid(prefix) { return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function jsEsc(s) { return String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+function optionsFrom(list, current) {
+  const arr = [...list];
+  if (current && !arr.includes(current)) arr.unshift(current);
+  return arr.map(o => `<option value="${esc(o)}" ${String(o) === String(current) ? "selected" : ""}>${esc(o)}</option>`).join("");
+}
 
 function showToast(msg, type = "ok") {
   const t = document.getElementById("toast");
@@ -218,7 +235,6 @@ function applyServerData(d) {
   if (snap === lastSnapshot) return;
   lastSnapshot = snap;
   COLLECTIONS.forEach(k => { state[k] = Array.isArray(d[k]) ? d[k] : []; });
-  // El catálogo en Sheets usa "productoBase"; lo normalizamos a "producto"
   state.catalogo = state.catalogo.map(c => ({ ...c, producto: c.productoBase || c.producto || "" }));
   state.conteoFisico = d.conteoFisico || {};
   refreshScreen();
@@ -471,7 +487,7 @@ function renderPOS() {
         <div class="p-4 border-b border-stone-200 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-stone-500 uppercase tracking-wide">Cliente</span>
-            <button onclick="openNewClientModal(true)" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Nuevo cliente</button>
+            <button onclick="openNewClientModal(true)" class="link-action">Nuevo cliente</button>
           </div>
           <select onchange="posCliente=this.value; render();" class="w-full bg-white border border-stone-200 rounded-md px-3 py-2 text-sm text-slate-800">
             ${state.clientes.map(c => `<option value="${esc(c.nombre)}" ${c.nombre === posCliente ? "selected" : ""}>${esc(c.nombre)}${num(c.diasCredito) > 0 ? ` (crédito ${c.diasCredito} d)` : ""}</option>`).join("")}
@@ -495,7 +511,7 @@ function renderPOS() {
         <div class="p-4 border-t border-stone-200 space-y-3">
           <div class="flex items-center justify-between text-xs text-stone-500">
             <span>Ítems: ${totalUnits}</span>
-            ${posCart.length ? `<button onclick="posCart=[]; render();" class="text-stone-500 hover:text-rose-700 underline underline-offset-2">Limpiar</button>` : ""}
+            ${posCart.length ? `<button onclick="posCart=[]; render();" class="link-action link-danger">Limpiar</button>` : ""}
           </div>
           <div class="flex items-center justify-between">
             <span class="text-sm text-stone-600">Total</span>
@@ -706,6 +722,163 @@ function confirmCheckout() {
 }
 
 // ============================================================
+// EDITOR DE VENTAS / SALIDAS (usado por Cuentas por cobrar e Historial)
+// ============================================================
+function saleFormHTML(s, id) {
+  const loteOpts = state.lotes.map(l => `<option value="${esc(l.lote)}" ${String(l.lote) === String(s.lote) ? "selected" : ""}>Lote ${esc(l.lote)} · ${esc(l.batch)}</option>`);
+  if (s.lote && !state.lotes.some(l => String(l.lote) === String(s.lote))) {
+    loteOpts.unshift(`<option value="${esc(s.lote)}" selected>Lote ${esc(s.lote)}</option>`);
+  }
+  return `
+    <div class="p-6 space-y-5">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+        <div>
+          <h3 class="font-semibold text-base text-slate-900">Editar registro</h3>
+          <p class="text-xs text-stone-500 mt-0.5">${esc(s.cliente)} · ${esc(s.tipo)}</p>
+        </div>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
+          <input id="esFecha" type="date" value="${esc(s.fecha)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Tipo de salida</label>
+          <select id="esTipo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(TIPOS_SALIDA, s.tipo)}</select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">Cliente</label>
+        <select id="esCliente" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(state.clientes.map(c => c.nombre), s.cliente)}</select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Producto</label>
+          <select id="esProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(PRODUCTOS, s.producto)}</select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Gramaje</label>
+          <select id="esPres" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(PRESENTACIONES, s.presentacion)}</select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Lote</label>
+          <select id="esLote" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${loteOpts.join("")}</select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Cantidad (bolsas)</label>
+          <input id="esCant" type="number" min="1" value="${num(s.cantidad)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Total (S/)</label>
+          <input id="esTotal" type="number" step="0.01" min="0" value="${num(s.total)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Pagado (S/)</label>
+          <input id="esPagado" type="number" step="0.01" min="0" value="${num(s.pagado)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Documento</label>
+          <select id="esTipoDoc" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(TIPOS_DOC, s.tipoDoc)}</select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">N° documento</label>
+          <input id="esNumDoc" type="text" value="${esc(s.numDoc)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-medium text-stone-600 block mb-1.5">Condición</label>
+          <select id="esCond" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(CONDICIONES, s.condicion)}</select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-stone-600 block mb-1.5">Observación</label>
+        <input id="esObs" type="text" value="${esc(s.obs)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+      </div>
+      <p class="text-[11px] text-stone-400">En muestras, degustaciones y mermas el total y el pagado se guardan en 0.</p>
+      <button onclick="saveEditSale('${jsEsc(id)}')" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cambios</button>
+    </div>`;
+}
+
+function openEditSaleModal(id) {
+  const s = state.salidas.find(x => x.id === id);
+  if (!s) return;
+  askPassword("Editar registro", `${s.cliente} · ${s.producto} (${s.presentacion})`, () => {
+    const actual = state.salidas.find(x => x.id === id);
+    if (!actual) return;
+    openModal(saleFormHTML(actual, id));
+  });
+}
+
+function saveEditSale(id) {
+  const s = state.salidas.find(x => x.id === id);
+  if (!s) return;
+  const get = k => document.getElementById(k).value;
+  const tipo = get("esTipo");
+  const cantidad = parseInt(get("esCant") || 0, 10);
+  const lote = get("esLote");
+  const producto = get("esProd");
+  const presentacion = get("esPres");
+  const esVenta = tipo === "Venta";
+  const total = esVenta ? parseFloat(get("esTotal") || 0) : 0;
+  const pagado = esVenta ? parseFloat(get("esPagado") || 0) : 0;
+
+  if (!(cantidad > 0)) return showToast("La cantidad debe ser mayor a 0", "err");
+  if (total < 0 || pagado < 0) return showToast("Los montos no pueden ser negativos", "err");
+  if (pagado > total) return showToast("El pagado no puede ser mayor al total", "err");
+
+  // Verifica stock disponible sin contar este mismo registro
+  const loteObj = state.lotes.find(l => String(l.lote) === String(lote));
+  const ingreso = loteObj ? ingresoLote(loteObj, presentacion) : 0;
+  const usadoOtros = state.salidas
+    .filter(x => x.id !== id && String(x.lote) === String(lote) && x.presentacion === presentacion)
+    .reduce((t, x) => t + num(x.cantidad), 0);
+  const disponible = ingreso - usadoOtros;
+  if (cantidad > disponible) return showToast(`Stock insuficiente en el lote ${lote}: disponible ${Math.max(0, disponible)} bolsas`, "err");
+
+  s.fecha = get("esFecha") || s.fecha;
+  s.tipo = tipo;
+  s.cliente = get("esCliente");
+  s.producto = producto;
+  s.presentacion = presentacion;
+  s.lote = lote;
+  s.cantidad = cantidad;
+  s.total = round2(total);
+  s.pagado = round2(pagado);
+  s.precioUnit = round2(total / cantidad);
+  s.tipoDoc = get("esTipoDoc");
+  s.numDoc = get("esNumDoc").trim() || "-";
+  s.condicion = get("esCond");
+  s.obs = get("esObs").trim();
+
+  closeModal();
+  render();
+  showToast("Registro actualizado", "ok");
+  saveRecord("salidas", s);
+}
+
+function deleteSale(id) {
+  const s = state.salidas.find(x => x.id === id);
+  if (!s) return;
+  const saldo = Math.max(0, num(s.total) - num(s.pagado));
+  askPassword(
+    "Eliminar registro",
+    `${s.cliente} · ${s.tipo} · ${s.producto} (${s.presentacion})${saldo > 0.01 ? " · saldo " + fmtMoney(saldo) : ""}. No se puede deshacer.`,
+    () => {
+      state.salidas = state.salidas.filter(x => x.id !== id);
+      render();
+      showToast("Registro eliminado", "ok");
+      deleteRecord("salidas", id);
+    }
+  );
+}
+
+// ============================================================
 // 2. CUENTAS POR COBRAR
 // ============================================================
 function renderCobranzas() {
@@ -766,9 +939,9 @@ function renderCobranzas() {
                       <td class="px-5 py-3 text-right text-stone-600">${fmtMoney(p.pagado)}</td>
                       <td class="px-5 py-3 text-right font-medium text-slate-900">${fmtMoney(p.deuda)}</td>
                       <td class="px-5 py-3 text-center whitespace-nowrap">
-                        <button onclick="openEditSaleModal('${jsEsc(p.id)}')" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button>
+                        <button onclick="openEditSaleModal('${jsEsc(p.id)}')" class="link-action">Editar</button>
                         <span class="text-stone-300 mx-1">|</span>
-                        <button onclick="deleteSale('${jsEsc(p.id)}')" class="text-stone-600 hover:text-rose-700 underline underline-offset-2 text-[11px]">Eliminar</button>
+                        <button onclick="deleteSale('${jsEsc(p.id)}')" class="link-action link-danger">Eliminar</button>
                       </td>
                     </tr>`).join("")}
                 </tbody>
@@ -796,82 +969,6 @@ function deleteClientDebt(cliente) {
   );
 }
 
-function deleteSale(id) {
-  const s = state.salidas.find(x => x.id === id);
-  if (!s) return;
-  const saldo = num(s.total) - num(s.pagado);
-  askPassword(
-    "Eliminar cuenta pendiente",
-    `${s.cliente} · ${s.producto} (${s.presentacion}) · saldo ${fmtMoney(saldo)}. No se puede deshacer.`,
-    () => {
-      state.salidas = state.salidas.filter(x => x.id !== id);
-      render();
-      showToast("Cuenta eliminada", "ok");
-      deleteRecord("salidas", id);
-    }
-  );
-}
-
-function openEditSaleModal(id) {
-  const s = state.salidas.find(x => x.id === id);
-  if (!s) return;
-  askPassword("Editar cuenta pendiente", `${s.cliente} · ${s.producto} (${s.presentacion})`, () => {
-    openModal(`
-      <div class="p-6 space-y-5">
-        <div class="flex items-start justify-between border-b border-stone-200 pb-4">
-          <div>
-            <h3 class="font-semibold text-base text-slate-900">Editar cuenta</h3>
-            <p class="text-xs text-stone-500 mt-0.5">${esc(s.cliente)} · ${esc(s.producto)} (${esc(s.presentacion)})</p>
-          </div>
-          <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
-            <input id="esFecha" type="date" value="${esc(s.fecha)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-stone-600 block mb-1.5">Total (S/)</label>
-            <input id="esTotal" type="number" step="0.01" min="0" value="${num(s.total)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-medium text-stone-600 block mb-1.5">Pagado (S/)</label>
-            <input id="esPagado" type="number" step="0.01" min="0" value="${num(s.pagado)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-stone-600 block mb-1.5">Cantidad (bolsas)</label>
-            <div class="w-full bg-stone-50 border border-stone-200 text-stone-700 rounded-md px-3 py-2 text-sm">${num(s.cantidad)}</div>
-          </div>
-        </div>
-        <div>
-          <label class="text-xs font-medium text-stone-600 block mb-1.5">Observación</label>
-          <input id="esObs" type="text" value="${esc(s.obs)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
-        </div>
-        <button onclick="saveEditSale('${jsEsc(id)}')" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cambios</button>
-      </div>`);
-  });
-}
-
-function saveEditSale(id) {
-  const s = state.salidas.find(x => x.id === id);
-  if (!s) return;
-  const total = parseFloat(document.getElementById("esTotal").value || 0);
-  const pagado = parseFloat(document.getElementById("esPagado").value || 0);
-  if (total < 0 || pagado < 0) return showToast("Los montos no pueden ser negativos", "err");
-  if (pagado > total) return showToast("El pagado no puede ser mayor al total", "err");
-  s.fecha = document.getElementById("esFecha").value || s.fecha;
-  s.total = Number(total.toFixed(2));
-  s.pagado = Number(pagado.toFixed(2));
-  s.precioUnit = Number((total / Math.max(num(s.cantidad), 1)).toFixed(2));
-  s.obs = document.getElementById("esObs").value.trim();
-  closeModal();
-  render();
-  showToast("Cuenta actualizada", "ok");
-  saveRecord("salidas", s);
-}
-
 function openAbonoModal(cliente, deudaTotal) {
   openModal(`
     <div class="p-6 space-y-5">
@@ -891,8 +988,8 @@ function openAbonoModal(cliente, deudaTotal) {
           <label class="text-xs font-medium text-stone-600 block mb-1.5">Monto (S/)</label>
           <input id="abMonto" type="number" step="0.01" max="${deudaTotal}" value="${(deudaTotal / 2).toFixed(2)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
           <div class="flex gap-2 mt-2">
-            <button type="button" onclick="document.getElementById('abMonto').value='${(deudaTotal / 2).toFixed(2)}'" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">50%</button>
-            <button type="button" onclick="document.getElementById('abMonto').value='${deudaTotal.toFixed(2)}'" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Total</button>
+            <button type="button" onclick="document.getElementById('abMonto').value='${(deudaTotal / 2).toFixed(2)}'" class="link-action">50%</button>
+            <button type="button" onclick="document.getElementById('abMonto').value='${deudaTotal.toFixed(2)}'" class="link-action">Total</button>
           </div>
         </div>
         <div>
@@ -976,9 +1073,13 @@ function renderClientes() {
                 <div class="text-xs text-stone-500 mt-1">${esc(c.tipo)} ${c.rucDni ? `· RUC/DNI ${esc(c.rucDni)}` : ""} ${c.telefono ? `· ${esc(c.telefono)}` : ""}</div>
                 ${c.obs ? `<div class="text-xs text-stone-400 mt-1.5">${esc(c.obs)}</div>` : ""}
               </div>
-              <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+              <div class="flex items-center justify-between gap-2 pt-3 border-t border-stone-100 flex-wrap">
                 <div class="text-xs">${deuda > 0 ? `<span class="text-slate-900 font-medium">Debe ${fmtMoney(deuda)}</span>` : `<span class="text-stone-500">Al día</span>`}</div>
-                <button onclick="posCliente='${jsEsc(c.nombre)}'; switchTab('pos');" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Vender</button>
+                <div class="flex items-center gap-3">
+                  <button onclick="posCliente='${jsEsc(c.nombre)}'; switchTab('pos');" class="link-action">Vender</button>
+                  <button onclick="openEditClientModal('${jsEsc(c.id)}')" class="link-action">Editar</button>
+                  <button onclick="deleteClient('${jsEsc(c.id)}')" class="link-action link-danger">Eliminar</button>
+                </div>
               </div>
             </div>`;
         }).join("")}
@@ -986,56 +1087,111 @@ function renderClientes() {
     </div>`;
 }
 
-function openNewClientModal(selectInPos) {
-  openModal(`
+function clientFormHTML(c, selectInPos, id) {
+  const v = c || { nombre: "", rucDni: "", telefono: "", tipo: "Minorista", diasCredito: 0, obs: "" };
+  const isNew = !c;
+  return `
     <div class="p-6 space-y-5">
       <div class="flex items-start justify-between border-b border-stone-200 pb-4">
-        <h3 class="font-semibold text-base text-slate-900">Nuevo cliente</h3>
+        <h3 class="font-semibold text-base text-slate-900">${isNew ? "Nuevo cliente" : "Editar cliente"}</h3>
         <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
       <div class="space-y-4">
         <div>
           <label class="text-xs font-medium text-stone-600 block mb-1.5">Nombre o razón social *</label>
-          <input id="ncNombre" type="text" placeholder="Ej. Restaurante El Marino" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+          <input id="ncNombre" type="text" value="${esc(v.nombre)}" placeholder="Ej. Restaurante El Marino" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">RUC / DNI</label><input id="ncRuc" type="text" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
-          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Teléfono</label><input id="ncTel" type="text" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">RUC / DNI</label><input id="ncRuc" type="text" value="${esc(v.rucDni)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Teléfono</label><input id="ncTel" type="text" value="${esc(v.telefono)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="text-xs font-medium text-stone-600 block mb-1.5">Tipo de cliente</label>
-            <select id="ncTipo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
-              <option>Mayorista B2B</option><option>Cafetería / HORECA</option><option>Restaurante / HORECA</option><option>Minorista</option>
-            </select>
+            <select id="ncTipo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(TIPOS_CLIENTE, v.tipo)}</select>
           </div>
-          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Días de crédito (0 = contado)</label><input id="ncCredito" type="number" min="0" value="0" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Días de crédito (0 = contado)</label><input id="ncCredito" type="number" min="0" value="${num(v.diasCredito)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
         </div>
-        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Observaciones</label><input id="ncNotas" type="text" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Observaciones</label><input id="ncNotas" type="text" value="${esc(v.obs)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
       </div>
-      <button onclick="saveNewClient(${selectInPos})" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cliente</button>
-    </div>`);
+      <button onclick="${isNew ? `saveNewClient(${selectInPos})` : `saveEditClient('${jsEsc(id)}')`}" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">${isNew ? "Guardar cliente" : "Guardar cambios"}</button>
+    </div>`;
 }
 
-function saveNewClient(selectInPos) {
-  const nombre = (document.getElementById("ncNombre").value || "").trim().toUpperCase();
-  if (!nombre) return showToast("Ingresa el nombre del cliente", "err");
-  const cli = {
-    id: uid("CLI"),
-    nombre,
+function openNewClientModal(selectInPos) {
+  openModal(clientFormHTML(null, selectInPos, null));
+}
+
+function readClientForm() {
+  return {
+    nombre: (document.getElementById("ncNombre").value || "").trim().toUpperCase(),
     rucDni: document.getElementById("ncRuc").value.trim(),
     telefono: document.getElementById("ncTel").value.trim(),
     tipo: document.getElementById("ncTipo").value,
     diasCredito: parseInt(document.getElementById("ncCredito").value || 0, 10),
-    direccion: "",
     obs: document.getElementById("ncNotas").value.trim()
   };
+}
+
+function saveNewClient(selectInPos) {
+  const datos = readClientForm();
+  if (!datos.nombre) return showToast("Ingresa el nombre del cliente", "err");
+  const cli = { id: uid("CLI"), direccion: "", ...datos };
   state.clientes.unshift(cli);
   if (selectInPos) posCliente = cli.nombre;
   closeModal();
   render();
   showToast("Cliente creado", "ok");
   saveRecord("clientes", cli);
+}
+
+function openEditClientModal(id) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c) return;
+  askPassword("Editar cliente", c.nombre, () => {
+    const actual = state.clientes.find(x => x.id === id);
+    if (!actual) return;
+    openModal(clientFormHTML(actual, false, id));
+  });
+}
+
+function saveEditClient(id) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c) return;
+  const datos = readClientForm();
+  if (!datos.nombre) return showToast("Ingresa el nombre del cliente", "err");
+  const oldName = c.nombre;
+  Object.assign(c, datos);
+
+  // Si cambió el nombre, actualiza ventas, abonos y cotizaciones para que sigan vinculados
+  if (oldName !== datos.nombre) {
+    state.salidas.filter(s => s.cliente === oldName).forEach(s => { s.cliente = datos.nombre; saveRecord("salidas", s); });
+    state.abonos.filter(a => a.cliente === oldName).forEach(a => { a.cliente = datos.nombre; saveRecord("abonos", a); });
+    state.cotizaciones.filter(q => q.cliente === oldName).forEach(q => { q.cliente = datos.nombre; saveRecord("cotizaciones", q); });
+    if (posCliente === oldName) posCliente = datos.nombre;
+  }
+
+  closeModal();
+  render();
+  showToast("Cliente actualizado", "ok");
+  saveRecord("clientes", c);
+}
+
+function deleteClient(id) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c) return;
+  const nVentas = state.salidas.filter(s => s.cliente === c.nombre).length;
+  askPassword(
+    "Eliminar cliente",
+    `${c.nombre}${nVentas ? ` · sus ${nVentas} registro(s) de venta quedarán en el historial con este nombre` : ""}. No se puede deshacer.`,
+    () => {
+      state.clientes = state.clientes.filter(x => x.id !== id);
+      if (posCliente === c.nombre) posCliente = state.clientes[0] ? state.clientes[0].nombre : "";
+      render();
+      showToast("Cliente eliminado", "ok");
+      deleteRecord("clientes", id);
+    }
+  );
 }
 
 // ============================================================
@@ -1062,13 +1218,15 @@ function renderCotizaciones() {
               <span class="px-2 py-0.5 rounded text-[11px] badge-info">${esc(q.estado)}</span>
             </div>
             <div class="text-xs bg-stone-50 p-3 rounded-md">
-              <div class="flex justify-between"><span class="text-stone-600">${q.cantidad} × ${esc(q.producto)} (${esc(q.presentacion)})</span><span class="font-medium">${fmtMoney(q.total)}</span></div>
+              <div class="flex justify-between"><span class="text-stone-600">${num(q.cantidad)} × ${esc(q.producto)} (${esc(q.presentacion)})</span><span class="font-medium">${fmtMoney(q.total)}</span></div>
             </div>
-            <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-stone-100 flex-wrap">
               <div class="font-semibold text-slate-900">${fmtMoney(q.total)}</div>
-              <div class="flex gap-3">
-                <button onclick="copyQuoteWA(${idx})" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Copiar WhatsApp</button>
-                <button onclick="quoteToPOS(${idx})" class="text-xs text-stone-600 hover:text-slate-900 underline underline-offset-2">Pasar a venta</button>
+              <div class="flex items-center gap-3 flex-wrap">
+                <button onclick="copyQuoteWA(${idx})" class="link-action">Copiar WhatsApp</button>
+                <button onclick="quoteToPOS(${idx})" class="link-action">Pasar a venta</button>
+                <button onclick="openEditQuoteModal('${jsEsc(q.id)}')" class="link-action">Editar</button>
+                <button onclick="deleteQuote('${jsEsc(q.id)}')" class="link-action link-danger">Eliminar</button>
               </div>
             </div>
           </div>`).join("")}
@@ -1076,61 +1234,114 @@ function renderCotizaciones() {
     </div>`;
 }
 
-function openNewQuoteModal() {
-  openModal(`
+function quoteFormHTML(q, id) {
+  const isNew = !q;
+  const v = q || { cliente: "", producto: PRODUCTOS[0], presentacion: "1 kg", cantidad: 10, precioUnit: 16.5, estado: "Enviada", obs: "", fecha: todayStr() };
+  return `
     <div class="p-6 space-y-5">
       <div class="flex items-start justify-between border-b border-stone-200 pb-4">
-        <h3 class="font-semibold text-base text-slate-900">Nueva cotización</h3>
+        <h3 class="font-semibold text-base text-slate-900">${isNew ? "Nueva cotización" : "Editar cotización"}</h3>
         <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-sm">Cerrar</button>
       </div>
       <div class="space-y-4">
-        <div>
-          <label class="text-xs font-medium text-stone-600 block mb-1.5">Cliente</label>
-          <select id="qtCli" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${state.clientes.map(c => `<option>${esc(c.nombre)}</option>`).join("")}</select>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Cliente</label>
+            <select id="qtCli" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(state.clientes.map(c => c.nombre), v.cliente)}</select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha</label>
+            <input id="qtFecha" type="date" value="${esc(v.fecha)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" />
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="text-xs font-medium text-stone-600 block mb-1.5">Producto</label>
-            <select id="qtProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
-              <option>Pulpa Maracuyá Sin Semilla Pasteurizada</option>
-              <option>Pulpa Maracuyá Con Semilla Congelada</option>
-            </select>
+            <select id="qtProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(PRODUCTOS, v.producto)}</select>
           </div>
           <div>
             <label class="text-xs font-medium text-stone-600 block mb-1.5">Gramaje</label>
-            <select id="qtPres" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm"><option>1 kg</option><option>500 g</option><option>200 g</option></select>
+            <select id="qtPres" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(PRESENTACIONES, v.presentacion)}</select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Cantidad (bolsas)</label><input id="qtCant" type="number" min="1" value="10" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
-          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Precio unitario (S/)</label><input id="qtPrecio" type="number" step="0.05" value="16.50" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Cantidad (bolsas)</label><input id="qtCant" type="number" min="1" value="${num(v.cantidad)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Precio unitario (S/)</label><input id="qtPrecio" type="number" step="0.05" min="0" value="${num(v.precioUnit)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
         </div>
-        <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Notas</label><input id="qtNotas" type="text" placeholder="Incluye IGV, entrega en Trujillo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-stone-600 block mb-1.5">Estado</label>
+            <select id="qtEstado" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(ESTADOS_COT, v.estado)}</select>
+          </div>
+          <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Notas</label><input id="qtNotas" type="text" value="${esc(v.obs)}" placeholder="Incluye IGV, entrega en Trujillo" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
+        </div>
       </div>
-      <button onclick="saveQuote()" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">Guardar cotización</button>
-    </div>`);
+      <button onclick="${isNew ? "saveQuote()" : `saveEditQuote('${jsEsc(id)}')`}" class="w-full py-2.5 rounded-md text-sm font-medium btn-primary">${isNew ? "Guardar cotización" : "Guardar cambios"}</button>
+    </div>`;
 }
 
-function saveQuote() {
+function openNewQuoteModal() {
+  openModal(quoteFormHTML(null, null));
+}
+
+function readQuoteForm() {
   const cant = parseInt(document.getElementById("qtCant").value || 1, 10);
   const precio = parseFloat(document.getElementById("qtPrecio").value || 0);
-  const q = {
-    id: uid("COT"),
-    fecha: todayStr(),
+  return {
+    fecha: document.getElementById("qtFecha").value || todayStr(),
     cliente: document.getElementById("qtCli").value,
     producto: document.getElementById("qtProd").value,
     presentacion: document.getElementById("qtPres").value,
     cantidad: cant,
     precioUnit: precio,
-    total: Number((cant * precio).toFixed(2)),
-    estado: "Enviada",
-    obs: document.getElementById("qtNotas").value
+    total: round2(cant * precio),
+    estado: document.getElementById("qtEstado").value,
+    obs: document.getElementById("qtNotas").value.trim()
   };
+}
+
+function saveQuote() {
+  const datos = readQuoteForm();
+  if (!(datos.cantidad > 0)) return showToast("La cantidad debe ser mayor a 0", "err");
+  const q = { id: uid("COT"), ...datos };
   state.cotizaciones.unshift(q);
   closeModal();
   render();
   showToast("Cotización creada", "ok");
   saveRecord("cotizaciones", q);
+}
+
+function openEditQuoteModal(id) {
+  const q = state.cotizaciones.find(x => x.id === id);
+  if (!q) return;
+  askPassword("Editar cotización", `${q.cliente} · ${q.id}`, () => {
+    const actual = state.cotizaciones.find(x => x.id === id);
+    if (!actual) return;
+    openModal(quoteFormHTML(actual, id));
+  });
+}
+
+function saveEditQuote(id) {
+  const q = state.cotizaciones.find(x => x.id === id);
+  if (!q) return;
+  const datos = readQuoteForm();
+  if (!(datos.cantidad > 0)) return showToast("La cantidad debe ser mayor a 0", "err");
+  Object.assign(q, datos);
+  closeModal();
+  render();
+  showToast("Cotización actualizada", "ok");
+  saveRecord("cotizaciones", q);
+}
+
+function deleteQuote(id) {
+  const q = state.cotizaciones.find(x => x.id === id);
+  if (!q) return;
+  askPassword("Eliminar cotización", `${q.cliente} · ${q.id} · ${fmtMoney(q.total)}. No se puede deshacer.`, () => {
+    state.cotizaciones = state.cotizaciones.filter(x => x.id !== id);
+    render();
+    showToast("Cotización eliminada", "ok");
+    deleteRecord("cotizaciones", id);
+  });
 }
 
 function copyQuoteWA(idx) {
@@ -1185,6 +1396,7 @@ function renderHistorial() {
               <th class="px-5 py-3 font-medium text-right">Cant.</th>
               <th class="px-5 py-3 font-medium text-right">Total</th>
               <th class="px-5 py-3 font-medium">Estado</th>
+              <th class="px-5 py-3 font-medium text-center">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-stone-100">
@@ -1200,9 +1412,14 @@ function renderHistorial() {
                   <td class="px-5 py-3 font-medium text-slate-800">${esc(p.cliente)}</td>
                   <td class="px-5 py-3 font-mono text-stone-600">${esc(p.lote)}</td>
                   <td class="px-5 py-3">${esc(p.producto)} (${esc(p.presentacion)})</td>
-                  <td class="px-5 py-3 text-right">${p.cantidad}</td>
+                  <td class="px-5 py-3 text-right">${num(p.cantidad)}</td>
                   <td class="px-5 py-3 text-right font-medium">${fmtMoney(p.total)}</td>
                   <td class="px-5 py-3">${badge}</td>
+                  <td class="px-5 py-3 text-center whitespace-nowrap">
+                    <button onclick="openEditSaleModal('${jsEsc(p.id)}')" class="link-action">Editar</button>
+                    <span class="text-stone-300 mx-1">|</span>
+                    <button onclick="deleteSale('${jsEsc(p.id)}')" class="link-action link-danger">Eliminar</button>
+                  </td>
                 </tr>`;
             }).join("")}
           </tbody>
@@ -1215,7 +1432,7 @@ function renderHistorial() {
 // 6. ADMIN — STOCK
 // ============================================================
 function renderStock() {
-  const prods = ["Pulpa Maracuyá Sin Semilla Pasteurizada", "Pulpa Maracuyá Con Semilla Congelada"];
+  const prods = PRODUCTOS;
   const cards = prods.map(prod => {
     const u1 = getStockGeneral(prod, "1 kg");
     const u500 = getStockGeneral(prod, "500 g");
@@ -1362,7 +1579,7 @@ function renderCITE() {
                   <td class="px-5 py-3 text-center">${num(l.desp500g)}</td>
                   <td class="px-5 py-3 text-center">${num(l.desp200g)}</td>
                   <td class="px-5 py-3 text-[11px] text-stone-500 max-w-xs">${esc(l.obs || "-")}</td>
-                  <td class="px-5 py-3 text-center whitespace-nowrap"><button onclick="openEditLoteModal(${idx})" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button></td>
+                  <td class="px-5 py-3 text-center whitespace-nowrap"><button onclick="openEditLoteModal(${idx})" class="link-action">Editar</button></td>
                 </tr>`;
             }).join("")}
           </tbody>
@@ -1372,7 +1589,7 @@ function renderCITE() {
 }
 
 function openNewLoteModal() {
-  openModal(loteFormHTML({ batch: "Batch 3", fost: "", lote: "", producto: "Pulpa Maracuyá Sin Semilla Pasteurizada", fechaProd: todayStr(), fechaVenc: "", mpKg: 200, desp1kg: 0, desp500g: 0, desp200g: 0, obs: "" }, true));
+  openModal(loteFormHTML({ batch: "Batch 3", fost: "", lote: "", producto: PRODUCTOS[0], fechaProd: todayStr(), fechaVenc: "", mpKg: 200, desp1kg: 0, desp500g: 0, desp200g: 0, obs: "" }, true));
 }
 
 function openEditLoteModal(idx) {
@@ -1394,10 +1611,7 @@ function loteFormHTML(l, isNew, idx) {
       </div>
       <div>
         <label class="text-xs font-medium text-stone-600 block mb-1.5">Producto</label>
-        <select id="elProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">
-          <option ${l.producto === "Pulpa Maracuyá Sin Semilla Pasteurizada" ? "selected" : ""}>Pulpa Maracuyá Sin Semilla Pasteurizada</option>
-          <option ${l.producto === "Pulpa Maracuyá Con Semilla Congelada" ? "selected" : ""}>Pulpa Maracuyá Con Semilla Congelada</option>
-        </select>
+        <select id="elProd" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm">${optionsFrom(PRODUCTOS, l.producto)}</select>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-xs font-medium text-stone-600 block mb-1.5">Fecha de producción</label><input id="elFProd" type="date" value="${esc(l.fechaProd)}" class="w-full border border-stone-200 rounded-md px-3 py-2 text-sm" /></div>
@@ -1469,12 +1683,15 @@ function saveEditLote(idx) {
 
 function deleteLote(idx) {
   const l = state.lotes[idx];
-  if (!confirm(`¿Seguro que deseas eliminar el lote ${l.lote}?`)) return;
-  state.lotes.splice(idx, 1);
-  closeModal();
-  render();
-  showToast(`Lote ${l.lote} eliminado`, "ok");
-  deleteRecord("lotes", l.id);
+  if (!l) return;
+  const id = l.id;
+  askPassword("Eliminar lote", `Lote ${l.lote} · ${l.producto}. No se puede deshacer.`, () => {
+    state.lotes = state.lotes.filter(x => x.id !== id);
+    closeModal();
+    render();
+    showToast(`Lote ${l.lote} eliminado`, "ok");
+    deleteRecord("lotes", id);
+  });
 }
 
 // ============================================================
@@ -1516,7 +1733,7 @@ function renderInsumos() {
                 <td class="px-5 py-3 text-right">${num(i.usado)}</td>
                 <td class="px-5 py-3 text-right font-medium">${num(i.ingresado) - num(i.usado)}</td>
                 <td class="px-5 py-3"><span class="px-2 py-0.5 rounded ${i.estado === 'En Stock' ? 'badge-ok' : 'badge-warn'}">${esc(i.estado)}</span></td>
-                <td class="px-5 py-3 text-center"><button onclick="openInsumoModal(${idx})" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button></td>
+                <td class="px-5 py-3 text-center"><button onclick="openInsumoModal(${idx})" class="link-action">Editar</button></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -1578,12 +1795,15 @@ function saveInsumo(idx) {
 
 function deleteInsumo(idx) {
   const i = state.insumos[idx];
-  if (!i || !confirm("¿Eliminar este insumo?")) return;
-  state.insumos.splice(idx, 1);
-  closeModal();
-  render();
-  showToast("Insumo eliminado", "ok");
-  deleteRecord("insumos", i.id);
+  if (!i) return;
+  const id = i.id;
+  askPassword("Eliminar insumo", `${i.nombre} · Batch ${i.batch}. No se puede deshacer.`, () => {
+    state.insumos = state.insumos.filter(x => x.id !== id);
+    closeModal();
+    render();
+    showToast("Insumo eliminado", "ok");
+    deleteRecord("insumos", id);
+  });
 }
 
 // ============================================================
@@ -1635,7 +1855,7 @@ function renderGastos() {
                 <td class="px-5 py-3 text-right">${fmtMoney(g.valorVenta)}</td>
                 <td class="px-5 py-3 text-right text-stone-600">${fmtMoney(g.igv)}</td>
                 <td class="px-5 py-3 text-right font-medium">${fmtMoney(g.total)}</td>
-                <td class="px-5 py-3 text-center"><button onclick="openGastoModal(${idx})" class="text-stone-600 hover:text-slate-900 underline underline-offset-2 text-[11px]">Editar</button></td>
+                <td class="px-5 py-3 text-center"><button onclick="openGastoModal(${idx})" class="link-action">Editar</button></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -1701,12 +1921,15 @@ function saveGasto(idx) {
 
 function deleteGasto(idx) {
   const g = state.gastos[idx];
-  if (!g || !confirm("¿Eliminar este gasto?")) return;
-  state.gastos.splice(idx, 1);
-  closeModal();
-  render();
-  showToast("Gasto eliminado", "ok");
-  deleteRecord("gastos", g.id);
+  if (!g) return;
+  const id = g.id;
+  askPassword("Eliminar gasto", `${g.proveedor} · ${fmtMoney(g.total)}. No se puede deshacer.`, () => {
+    state.gastos = state.gastos.filter(x => x.id !== id);
+    closeModal();
+    render();
+    showToast("Gasto eliminado", "ok");
+    deleteRecord("gastos", id);
+  });
 }
 
 // ============================================================
