@@ -82,111 +82,214 @@
 // CONFIGURACIÓN GOOGLE APPS SCRIPT (CONECTADO A TU HOJA)
 // ============================================================
 const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWiUzKxZLUY_qU2ai8dmNCo3M2uNOuLvzZI0ccESU5szbrKgAGiy7q1SlNX_uUZeUm/exec";
-const STORAGE_KEY = "pulpasya_bfood_v4";
+// MODO 100% NUBE: Ningún dato operativo se guarda en el navegador (localStorage).
+// Toda la información vive exclusivamente en Google Sheets para funcionar en cualquier celular o PC.
 
 function getScriptUrl() {
   return localStorage.getItem("pulpasya_script_url") || DEFAULT_SCRIPT_URL;
 }
 
-// ============================================================
-// DATOS INICIALES (BASADOS EN TU EXCEL REAL BFOODS_Control_ope)
-// ============================================================
-const INITIAL_DATA = {
-  catalogo: [
-    { id: "PAST-1KG", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", pesoKg: 1, precio: 18.50, categoria: "1 kg", color: "amber" },
-    { id: "PAST-500G", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", pesoKg: 0.5, precio: 9.25, categoria: "500 g", color: "amber" },
-    { id: "PAST-200G", producto: "Pulpa sin semilla pasteurizada", presentacion: "200 g", pesoKg: 0.2, precio: 3.70, categoria: "200 g", color: "amber" },
-    { id: "SEM-1KG", producto: "Pulpa con semilla congelada", presentacion: "1 kg", pesoKg: 1, precio: 18.50, categoria: "1 kg", color: "orange" },
-    { id: "SEM-500G", producto: "Pulpa con semilla congelada", presentacion: "500 g", pesoKg: 0.5, precio: 9.25, categoria: "500 g", color: "orange" },
-    { id: "SEM-200G", producto: "Pulpa con semilla congelada", presentacion: "200 g", pesoKg: 0.2, precio: 3.70, categoria: "200 g", color: "orange" },
-    { id: "PACK-10KG", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", pesoKg: 10, unidadesPack: 10, esPack: true, nombreMostrar: "Pack Mayorista 10 kg (Pasteurizada)", precio: 175.00, categoria: "Packs", color: "emerald" }
-  ],
-  clientes: [
-    { id: "CLI-01", nombre: "JABITAS B2B", ruc: "", telefono: "", tipo: "B2B Mayorista", diasCredito: 15, notas: "Paga acumulado cada 3 pedidos o en partes" },
-    { id: "CLI-02", nombre: "VENTA POR BIEN FOOD / MARIA JOSE", ruc: "", telefono: "", tipo: "Directo", diasCredito: 0, notas: "" },
-    { id: "CLI-03", nombre: "VENTA POR BIEN FOOD / LORENA", ruc: "", telefono: "", tipo: "Directo", diasCredito: 0, notas: "" },
-    { id: "CLI-04", nombre: "B2B - CAFÉ HISTORIA", ruc: "", telefono: "", tipo: "B2B Prospecto", diasCredito: 7, notas: "Recibió muestra" },
-    { id: "CLI-05", nombre: "B2B - CAPRICCIO", ruc: "", telefono: "", tipo: "B2B Prospecto", diasCredito: 7, notas: "Recibió muestra" },
-    { id: "CLI-06", nombre: "B2B - CARAMELIZA", ruc: "", telefono: "", tipo: "B2B Prospecto", diasCredito: 7, notas: "Recibió muestra" },
-    { id: "CLI-07", nombre: "CLIENTE VARIOS / MOSTRADOR", ruc: "", telefono: "", tipo: "Minorista", diasCredito: 0, notas: "" }
-  ],
-  lotes: [
-    { id: "LOT-2380101", batch: "Batch 1", fost: "34161-1", lote: "2380101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-08-26", fechaDesp: "2026-10-10", fechaVenc: "2027-07-26", mpKg: 117.3, pulpaKg: 30.5, ing1kg: 18, ing500g: 17, ing200g: 0, saldoKg: 0, obs: "13.2 °Brix | pH 2.89 | Acid. 3.66%" },
-    { id: "LOT-2470101", batch: "Batch 1", fost: "34161-1", lote: "2470101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-09-04", fechaDesp: "2026-10-09", fechaVenc: "2027-08-04", mpKg: 52.0, pulpaKg: 10.45, ing1kg: 10, ing500g: 0, ing200g: 0, saldoKg: 0.45, obs: "9.8 °Brix | Despachado completo con saldo 0.45 kg" },
-    { id: "LOT-2590101", batch: "Batch 1", fost: "34161-1", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-09-16", fechaDesp: "2026-10-12", fechaVenc: "2027-08-16", mpKg: 294.3, pulpaKg: 64.2, ing1kg: 13, ing500g: 52, ing200g: 125, saldoKg: 0, obs: "IE 534-2026 OK: Mohos <10, Levaduras <10" },
-    { id: "LOT-3000101", batch: "Batch 2", fost: "39765-1", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", fechaProd: "2026-10-27", fechaDesp: "2026-11-23", fechaVenc: "2027-09-27", mpKg: 223.0, pulpaKg: 40.0, ing1kg: 39, ing500g: 0, ing200g: 0, saldoKg: 0, obs: "ALERTA: Verificar etiqueta vencimiento (impreso 2026). Pendiente RP e IE." },
-    { id: "LOT-3000801", batch: "Batch 2", fost: "39775-1", lote: "3000801", producto: "Pulpa con semilla congelada", fechaProd: "2026-10-27", fechaDesp: "2026-11-23", fechaVenc: "2027-10-27", mpKg: 93.88, pulpaKg: 23.15, ing1kg: 22, ing500g: 0, ing200g: 0, saldoKg: 0, obs: "9.4 °Brix | pH 2.86 | Congelación -40°C. Pendiente IE." }
-  ],
-  pedidos: [
-    { id: "PED-001", fecha: "2026-09-26", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Nota de Venta", comprobante: "NV-001", lote: "2380101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Transferencia", obs: "Pagado" },
-    { id: "PED-002", fecha: "2026-10-25", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Nota de Venta", comprobante: "NV-002", lote: "2470101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Transferencia", obs: "Pagado" },
-    { id: "PED-003", fecha: "2026-11-08", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "F001-010", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", cantidad: 22, precioUnit: 9.25, total: 203.50, pagado: 203.50, metodoPago: "Transferencia", obs: "Pagado" },
-    { id: "PED-004", fecha: "2026-11-15", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "F001-012", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 15, precioUnit: 18.50, total: 277.50, pagado: 37.50, metodoPago: "Crédito", obs: "Saldo pendiente S/ 240" },
-    { id: "PED-005", fecha: "2026-11-27", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "Pendiente", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 9, precioUnit: 18.50, total: 166.50, pagado: 0, metodoPago: "Crédito", obs: "Paga después" },
-    { id: "PED-006", fecha: "2026-11-27", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "Pendiente", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", cantidad: 1, precioUnit: 9.25, total: 9.25, pagado: 0, metodoPago: "Crédito", obs: "Paga después" },
-    { id: "PED-007", fecha: "2026-11-28", tipoSalida: "Venta", cliente: "VENTA POR BIEN FOOD / MARIA JOSE", docTipo: "Boleta", comprobante: "1207", lote: "2590101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Yape / Plin", obs: "" },
-    { id: "PED-008", fecha: "2026-11-28", tipoSalida: "Venta", cliente: "VENTA POR BIEN FOOD / LORENA", docTipo: "Boleta", comprobante: "1197", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 10, precioUnit: 18.50, total: 185.00, pagado: 185.00, metodoPago: "Yape / Plin", obs: "" },
-    { id: "PED-009", fecha: "2026-12-08", tipoSalida: "Venta", cliente: "JABITAS B2B", docTipo: "Factura", comprobante: "Pendiente", lote: "3000101", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", cantidad: 9, precioUnit: 18.50, total: 166.50, pagado: 0, metodoPago: "Crédito", obs: "Paga después" },
-    { id: "PED-010", fecha: "2026-11-24", tipoSalida: "Muestra Gratis", cliente: "B2B - CAFÉ HISTORIA", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Muestra comercial" },
-    { id: "PED-011", fecha: "2026-11-24", tipoSalida: "Muestra Gratis", cliente: "B2B - CAPRICCIO", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Muestra comercial" },
-    { id: "PED-012", fecha: "2026-11-24", tipoSalida: "Muestra Gratis", cliente: "B2B - CARAMELIZA", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Muestra comercial" },
-    { id: "PED-013", fecha: "2026-11-22", tipoSalida: "Degustación", cliente: "MANUCCI", docTipo: "Sin Doc", comprobante: "-", lote: "3000801", producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 1, precioUnit: 0, total: 0, pagado: 0, metodoPago: "Cortesía", obs: "Evento degustación" }
-  ],
-  abonos: [
-    { id: "AB-001", fecha: "2026-11-18", cliente: "JABITAS B2B", monto: 37.50, metodo: "Transferencia", ref: "Abono inicial PED-004", pedidosAplicados: "PED-004" }
-  ],
-  cotizaciones: [
-    { id: "COT-001", fecha: "2026-12-10", cliente: "B2B - CAFÉ HISTORIA", items: [{ producto: "Pulpa con semilla congelada", presentacion: "1 kg", cantidad: 10, precioUnit: 17.50 }], total: 175.00, estado: "Enviada", notas: "Precio mayorista x10 kg" }
-  ],
-  insumos: [
-    { id: "INS-01", fecha: "2026-09-01", insumo: "Ácido sórbico (0.05%)", unidad: "Gramos (g)", origen: "Préstamo CITE", batch: "Batch 1", ingresado: 54, usado: 54, estado: "Por conciliar", obs: "Confirmar reposición al CITE" },
-    { id: "INS-02", fecha: "2026-09-01", insumo: "Ácido ascórbico (0.05%)", unidad: "Gramos (g)", origen: "Préstamo CITE", batch: "Batch 1", ingresado: 54, usado: 54, estado: "Por conciliar", obs: "Confirmar reposición al CITE" },
-    { id: "INS-03", fecha: "2026-09-01", insumo: "Bolsas bilaminadas 1 kg", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1 y 2", ingresado: 107, usado: 107, estado: "Conciliado", obs: "44 Batch 1 + 63 Batch 2" },
-    { id: "INS-04", fecha: "2026-09-01", insumo: "Bolsas bilaminadas 500 g", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1", ingresado: 71, usado: 71, estado: "Conciliado", obs: "19 Lote 238 + 52 Lote 259" },
-    { id: "INS-05", fecha: "2026-09-16", insumo: "Bolsas bilaminadas 200 g", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1", ingresado: 125, usado: 125, estado: "Conciliado", obs: "Lote 2590101" },
-    { id: "INS-06", fecha: "2026-10-20", insumo: "Etiquetas impresas (1kg/500g/200g)", unidad: "Unidades", origen: "Compra Propia", batch: "Batch 1 y 2", ingresado: 303, usado: 303, estado: "Por conciliar", obs: "240 Batch 1 + 63 Batch 2" }
-  ],
-  gastos: [
-    { id: "GAS-01", fecha: "2026-10-09", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002805", categoria: "Maquila / Soporte Productivo", batch: "Batch 1", valorVenta: 190.85, igv: 34.35, total: 225.20, voucher: "Interbank 0559684", estado: "Pagado" },
-    { id: "GAS-02", fecha: "2026-10-09", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002806", categoria: "Ensayos de Laboratorio", batch: "Batch 1", valorVenta: 56.61, igv: 10.19, total: 66.80, voucher: "Interbank 0561754", estado: "Pagado" },
-    { id: "GAS-03", fecha: "2026-10-22", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002822", categoria: "Asistencia Técnica", batch: "General / Legal", valorVenta: 146.53, igv: 26.37, total: 172.90, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-04", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002859", categoria: "Maquila / Soporte Productivo", batch: "Batch 2", valorVenta: 77.62, igv: 13.97, total: 91.59, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-05", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002860", categoria: "Ensayos de Laboratorio", batch: "Batch 2", valorVenta: 56.61, igv: 10.19, total: 66.80, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-06", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002861", categoria: "Maquila / Soporte Productivo", batch: "Batch 2", valorVenta: 22.62, igv: 4.07, total: 26.69, voucher: "Interbank", estado: "Pagado" },
-    { id: "GAS-07", fecha: "2026-11-24", proveedor: "ITP - CITE Chavimochic", tipoDoc: "Factura", comprobante: "F007-00002862", categoria: "Ensayos de Laboratorio", batch: "Batch 2", valorVenta: 110.76, igv: 19.94, total: 130.70, voucher: "Interbank", estado: "Pagado" }
-  ],
-  conteoFisico: {
-    "3000101_1 kg": 11,
-    "3000801_1 kg": 19
-  }
-};
+// Menú fijo de productos vendibles en el POS
+const CATALOGO_BASE = [
+  { id: "PAST-1KG", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", pesoKg: 1, precio: 18.50, categoria: "1 kg", color: "amber" },
+  { id: "PAST-500G", producto: "Pulpa sin semilla pasteurizada", presentacion: "500 g", pesoKg: 0.5, precio: 9.25, categoria: "500 g", color: "amber" },
+  { id: "PAST-200G", producto: "Pulpa sin semilla pasteurizada", presentacion: "200 g", pesoKg: 0.2, precio: 3.70, categoria: "200 g", color: "amber" },
+  { id: "SEM-1KG", producto: "Pulpa con semilla congelada", presentacion: "1 kg", pesoKg: 1, precio: 18.50, categoria: "1 kg", color: "orange" },
+  { id: "SEM-500G", producto: "Pulpa con semilla congelada", presentacion: "500 g", pesoKg: 0.5, precio: 9.25, categoria: "500 g", color: "orange" },
+  { id: "SEM-200G", producto: "Pulpa con semilla congelada", presentacion: "200 g", pesoKg: 0.2, precio: 3.70, categoria: "200 g", color: "orange" },
+  { id: "PACK-10KG", producto: "Pulpa sin semilla pasteurizada", presentacion: "1 kg", pesoKg: 10, unidadesPack: 10, esPack: true, nombreMostrar: "Pack Mayorista 10 kg (Pasteurizada)", precio: 175.00, categoria: "Packs", color: "emerald" }
+];
 
 // ============================================================
-// ESTADO DE LA APLICACIÓN
+// ESTADO EN MEMORIA (ALIMENTADO 100% DESDE GOOGLE SHEETS)
 // ============================================================
-let state = loadLocalState();
+let state = {
+  catalogo: JSON.parse(JSON.stringify(CATALOGO_BASE)),
+  clientes: [],
+  lotes: [],
+  pedidos: [],
+  abonos: [],
+  cotizaciones: [],
+  insumos: [],
+  gastos: [],
+  conteoFisico: {}
+};
+
+let cloudLoaded = false;
+let cloudLoading = true;
+let cloudError = null;
+let cloudVersion = null;
+
 let currentMode = "comercial"; // 'comercial' | 'admin'
 let currentTab = "pos";
 let posCart = [];
-let posCliente = "JABITAS B2B";
+let posCliente = "";
 let posSearch = "";
 let posCatFilter = "Todos";
 let posTipoSalida = "Venta";
 
-function loadLocalState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(INITIAL_DATA));
+// ============================================================
+// NORMALIZADOR INTELIGENTE DE COLUMNAS DE GOOGLE SHEETS
+// ============================================================
+function normKey(k) {
+  return String(k || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function saveLocalState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function pickField(obj, candidates, fallback = "") {
+  if (!obj || typeof obj !== "object") return fallback;
+  const map = {};
+  Object.keys(obj).forEach(k => { map[normKey(k)] = obj[k]; });
+  for (const c of candidates) {
+    const val = map[normKey(c)];
+    if (val !== undefined && val !== null && String(val).trim() !== "") return val;
+  }
+  return fallback;
+}
+
+function normProducto(val) {
+  const s = String(val || "").trim();
+  if (!s) return "";
+  const low = s.toLowerCase();
+  if (low.includes("con semilla") || (low.includes("congelada") && !low.includes("sin semilla"))) {
+    return "Pulpa con semilla congelada";
+  }
+  if (low.includes("sin semilla") || low.includes("pasteurizada")) {
+    return "Pulpa sin semilla pasteurizada";
+  }
+  return s;
+}
+
+function normPresentacion(val) {
+  const s = String(val || "").trim().toLowerCase().replace(/\s+/g, "");
+  if (s === "1kg" || s === "1000g" || s === "1") return "1 kg";
+  if (s === "500g" || s === "0.5kg" || s === "500") return "500 g";
+  if (s === "200g" || s === "0.2kg" || s === "200") return "200 g";
+  return String(val || "").trim();
+}
+
+function normFechaStr(val, fallback = "") {
+  if (!val) return fallback;
+  if (typeof val === "number") {
+    const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+    return isNaN(d.getTime()) ? fallback : d.toISOString().slice(0, 10);
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return s;
+}
+
+function toNum(v) {
+  if (typeof v === "number") return isNaN(v) ? 0 : v;
+  const cleaned = String(v || "").replace(/[^0-9.-]/g, "");
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
+function normalizeLote(raw, idx = 0) {
+  const lote = String(pickField(raw, ["lote", "n_lote", "nlote", "nro_lote", "numero_lote", "codigo_lote"], "")).trim();
+  const producto = normProducto(pickField(raw, ["producto", "nombre_producto", "descripcion", "item"], ""));
+  const ing1kg = toNum(pickField(raw, ["ing1kg", "ing_1kg", "bolsas_1kg", "1kg", "1_kg", "cant_1kg"], 0));
+  const ing500g = toNum(pickField(raw, ["ing500g", "ing_500g", "bolsas_500g", "500g", "500_g", "cant_500g"], 0));
+  const ing200g = toNum(pickField(raw, ["ing200g", "ing_200g", "bolsas_200g", "200g", "200_g", "cant_200g"], 0));
+  const mpKg = toNum(pickField(raw, ["mpKg", "mp_kg", "mp_ingresada_kg", "mp_ingresada", "fruta_kg"], 0));
+  const pulpaRaw = toNum(pickField(raw, ["pulpaKg", "pulpa_kg", "pulpa_prod_kg", "pulpa_producida"], 0));
+  const pulpaKg = pulpaRaw > 0 ? pulpaRaw : Number((ing1kg * 1 + ing500g * 0.5 + ing200g * 0.2).toFixed(2));
+  return {
+    id: String(pickField(raw, ["id"], "LOT-" + (lote || idx))),
+    batch: String(pickField(raw, ["batch", "lote_batch"], "Batch 1")).trim(),
+    fost: String(pickField(raw, ["fost", "fost_cotizacion", "cotizacion"], "")).trim(),
+    lote,
+    producto: producto || "Pulpa sin semilla pasteurizada",
+    fechaProd: normFechaStr(pickField(raw, ["fechaProd", "fecha_prod", "fecha_produccion"], ""), ""),
+    fechaDesp: normFechaStr(pickField(raw, ["fechaDesp", "fecha_desp", "fecha_despacho"], ""), ""),
+    fechaVenc: normFechaStr(pickField(raw, ["fechaVenc", "fecha_venc", "fecha_vencimiento", "vencimiento"], ""), "2027-12-31"),
+    mpKg,
+    pulpaKg,
+    ing1kg,
+    ing500g,
+    ing200g,
+    saldoKg: toNum(pickField(raw, ["saldoKg", "saldo_kg"], 0)),
+    obs: String(pickField(raw, ["obs", "observaciones", "notas"], "")).trim()
+  };
+}
+
+function normalizePedido(raw, idx = 0) {
+  const cantidad = toNum(pickField(raw, ["cantidad", "cantidad_bolsas", "cant", "unidades"], 0));
+  const precioUnit = toNum(pickField(raw, ["precioUnit", "precio_unit", "precio_unit_s", "precio"], 0));
+  const totalRaw = toNum(pickField(raw, ["total", "total_s", "importe"], 0));
+  return {
+    id: String(pickField(raw, ["id", "id_pedido"], "PED-" + idx)),
+    fecha: normFechaStr(pickField(raw, ["fecha"], ""), todayStr()),
+    tipoSalida: String(pickField(raw, ["tipoSalida", "tipo_salida", "tipo"], "Venta")).trim(),
+    cliente: String(pickField(raw, ["cliente", "nombre_cliente"], "")).trim(),
+    docTipo: String(pickField(raw, ["docTipo", "tipo_doc", "documento"], "Boleta")).trim(),
+    comprobante: String(pickField(raw, ["comprobante", "n_comprobante", "nro_comprobante"], "-")).trim(),
+    lote: String(pickField(raw, ["lote", "n_lote", "nlote"], "")).trim(),
+    producto: normProducto(pickField(raw, ["producto", "nombre_producto"], "Pulpa sin semilla pasteurizada")),
+    presentacion: normPresentacion(pickField(raw, ["presentacion", "gramaje", "formato"], "1 kg")),
+    cantidad,
+    precioUnit,
+    total: totalRaw > 0 ? totalRaw : Number((cantidad * precioUnit).toFixed(2)),
+    pagado: toNum(pickField(raw, ["pagado", "pagado_s", "abonado"], 0)),
+    metodoPago: String(pickField(raw, ["metodoPago", "metodo_pago", "metodo", "forma_pago"], "Crédito")).trim(),
+    obs: String(pickField(raw, ["obs", "observaciones", "notas"], "")).trim()
+  };
+}
+
+function normalizeCliente(raw, idx = 0) {
+  const nombre = String(pickField(raw, ["nombre", "nombre_razon_social", "razon_social", "cliente"], "")).trim();
+  return {
+    id: String(pickField(raw, ["id"], "CLI-" + idx)),
+    nombre,
+    ruc: String(pickField(raw, ["ruc", "ruc_dni", "dni"], "")).trim(),
+    telefono: String(pickField(raw, ["telefono", "tel", "celular", "whatsapp"], "")).trim(),
+    tipo: String(pickField(raw, ["tipo", "tipo_cliente"], "Directo")).trim(),
+    diasCredito: toNum(pickField(raw, ["diasCredito", "dias_credito", "credito"], 0)),
+    notas: String(pickField(raw, ["notas", "obs", "observaciones"], "")).trim()
+  };
+}
+
+function normalizeInsumo(raw, idx = 0) {
+  return {
+    id: String(pickField(raw, ["id"], "INS-" + idx)),
+    fecha: normFechaStr(pickField(raw, ["fecha"], ""), todayStr()),
+    insumo: String(pickField(raw, ["insumo", "insumo_material", "material"], "")).trim(),
+    unidad: String(pickField(raw, ["unidad"], "Unidades")).trim(),
+    origen: String(pickField(raw, ["origen"], "Compra Propia")).trim(),
+    batch: String(pickField(raw, ["batch"], "")).trim(),
+    ingresado: toNum(pickField(raw, ["ingresado"], 0)),
+    usado: toNum(pickField(raw, ["usado"], 0)),
+    estado: String(pickField(raw, ["estado"], "Por conciliar")).trim(),
+    obs: String(pickField(raw, ["obs", "observaciones"], "")).trim()
+  };
+}
+
+function normalizeGasto(raw, idx = 0) {
+  const total = toNum(pickField(raw, ["total", "importe_total_s", "importe"], 0));
+  const valorVenta = toNum(pickField(raw, ["valorVenta", "valor_venta_s", "valor_venta"], 0));
+  const igv = toNum(pickField(raw, ["igv", "igv_18_s"], 0));
+  return {
+    id: String(pickField(raw, ["id"], "GAS-" + idx)),
+    fecha: normFechaStr(pickField(raw, ["fecha"], ""), todayStr()),
+    proveedor: String(pickField(raw, ["proveedor"], "Varios")).trim(),
+    tipoDoc: String(pickField(raw, ["tipoDoc", "tipo_doc"], "Factura")).trim(),
+    comprobante: String(pickField(raw, ["comprobante", "n_comprobante"], "-")).trim(),
+    categoria: String(pickField(raw, ["categoria"], "Otros")).trim(),
+    batch: String(pickField(raw, ["batch"], "")).trim(),
+    valorVenta: valorVenta || total,
+    igv,
+    total,
+    voucher: String(pickField(raw, ["voucher", "voucher_pago"], "-")).trim(),
+    estado: String(pickField(raw, ["estado"], "Pagado")).trim()
+  };
 }
 
 // ============================================================
-// CONEXIÓN CON GOOGLE APPS SCRIPT / SHEETS
+// CONEXIÓN 100% NUBE CON GOOGLE APPS SCRIPT / SHEETS
 // ============================================================
 function setSyncStatus(status, text) {
   const badge = document.getElementById("syncBadge");
@@ -204,52 +307,83 @@ function setSyncStatus(status, text) {
 
 async function postToSheets(action, payload) {
   const url = getScriptUrl();
-  if (!url) return;
-  setSyncStatus("loading", "Guardando en Sheets...");
+  if (!url) {
+    showToast("Falta configurar la URL de Google Sheets", "err");
+    return false;
+  }
+  setSyncStatus("loading", "Guardando en Nube...");
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, data: payload })
     });
-    if (res.ok) {
-      setSyncStatus("ok", "Guardado en Sheets");
-    } else {
-      setSyncStatus("warn", "Guardado local");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    let json = null;
+    try { json = await res.json(); } catch (_) {}
+    if (json && json.status === "error") {
+      throw new Error(json.message || "Error en Apps Script");
     }
+    setSyncStatus("ok", "Guardado en Nube");
+    return true;
   } catch (err) {
-    console.warn("Sync POST warning:", err);
-    setSyncStatus("ok", "Enviado a Sheets");
+    console.error("Error POST Sheets:", err);
+    setSyncStatus("err", "Error al guardar");
+    showToast("No se pudo guardar en Google Sheets: " + err.message, "err");
+    return false;
   }
 }
 
-async function syncFromSheets() {
+async function syncFromSheets(silent = false) {
   const url = getScriptUrl();
-  if (!url) return;
-  setSyncStatus("loading", "Sincronizando...");
+  if (!url) {
+    cloudLoading = false;
+    cloudError = "No hay URL de Google Apps Script configurada.";
+    render();
+    return;
+  }
+  cloudLoading = true;
+  cloudError = null;
+  setSyncStatus("loading", "Cargando Nube...");
+  if (!cloudLoaded) render();
+
   try {
-    const res = await fetch(url + "?action=getAll");
+    const res = await fetch(url + "?action=getAll&_t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const json = await res.json();
-    if (json && (json.status === "ok" || json.ok || json.lotes || json.pedidos || json.data)) {
-      const d = json.data || json;
-      if (Array.isArray(d.clientes) && d.clientes.length) state.clientes = d.clientes;
-      if (Array.isArray(d.lotes) && d.lotes.length) state.lotes = d.lotes;
-      if (Array.isArray(d.pedidos) && d.pedidos.length) state.pedidos = d.pedidos;
-      if (Array.isArray(d.abonos) && d.abonos.length) state.abonos = d.abonos;
-      if (Array.isArray(d.cotizaciones) && d.cotizaciones.length) state.cotizaciones = d.cotizaciones;
-      if (Array.isArray(d.insumos) && d.insumos.length) state.insumos = d.insumos;
-      if (Array.isArray(d.gastos) && d.gastos.length) state.gastos = d.gastos;
-      saveLocalState();
-      render();
-      setSyncStatus("ok", "Sheets Sincronizado");
-      showToast("Datos sincronizados con Google Sheets", "ok");
-    } else {
-      setSyncStatus("ok", "Conectado (Local activo)");
+    if (!json || json.status === "error") {
+      throw new Error((json && json.message) || "Respuesta inválida de Google Sheets");
     }
+
+    const d = json.data || json;
+    cloudVersion = json.version || "legacy";
+
+    state.clientes = Array.isArray(d.clientes) ? d.clientes.map(normalizeCliente).filter(c => c.nombre) : [];
+    state.lotes = Array.isArray(d.lotes) ? d.lotes.map(normalizeLote).filter(l => l.lote) : [];
+    state.pedidos = Array.isArray(d.pedidos) ? d.pedidos.map(normalizePedido).filter(p => p.cliente && p.cantidad > 0) : [];
+    state.abonos = Array.isArray(d.abonos) ? d.abonos : [];
+    state.cotizaciones = Array.isArray(d.cotizaciones) ? d.cotizaciones : [];
+    state.insumos = Array.isArray(d.insumos) ? d.insumos.map(normalizeInsumo).filter(i => i.insumo) : [];
+    state.gastos = Array.isArray(d.gastos) ? d.gastos.map(normalizeGasto).filter(g => g.total > 0 || g.proveedor) : [];
+    state.conteoFisico = (d.conteoFisico && typeof d.conteoFisico === "object") ? d.conteoFisico : {};
+
+    if (!posCliente || !state.clientes.some(c => c.nombre === posCliente)) {
+      posCliente = state.clientes.length ? state.clientes[0].nombre : "CLIENTE VARIOS / MOSTRADOR";
+    }
+
+    cloudLoaded = true;
+    cloudLoading = false;
+    cloudError = null;
+    setSyncStatus("ok", "Nube Sincronizada");
+    render();
+    if (!silent) showToast(`Nube cargada: ${state.lotes.length} lotes, ${state.pedidos.length} pedidos`, "ok");
   } catch (err) {
-    console.warn("Sync GET:", err);
-    setSyncStatus("ok", "Conectado (Modo rápido)");
+    console.error("Sync GET error:", err);
+    cloudLoading = false;
+    cloudError = err.message || "No se pudo conectar con Google Sheets";
+    setSyncStatus("err", "Sin conexión Nube");
+    render();
+    showToast("Error conectando con Google Sheets", "err");
   }
 }
 
@@ -257,36 +391,39 @@ async function syncFromSheets() {
 // CÁLCULOS DE INVENTARIO POR LOTE Y STOCK GENERAL (FEFO)
 // ============================================================
 function getLoteStock(loteNum, presentacion) {
-  const l = state.lotes.find(x => String(x.lote) === String(loteNum));
+  const presNorm = normPresentacion(presentacion);
+  const l = state.lotes.find(x => String(x.lote).trim() === String(loteNum).trim());
   if (!l) return 0;
   let ingreso = 0;
-  if (presentacion === "1 kg") ingreso = Number(l.ing1kg || 0);
-  if (presentacion === "500 g") ingreso = Number(l.ing500g || 0);
-  if (presentacion === "200 g") ingreso = Number(l.ing200g || 0);
+  if (presNorm === "1 kg") ingreso = toNum(l.ing1kg);
+  if (presNorm === "500 g") ingreso = toNum(l.ing500g);
+  if (presNorm === "200 g") ingreso = toNum(l.ing200g);
 
   const salidas = state.pedidos
-    .filter(p => String(p.lote) === String(loteNum) && p.presentacion === presentacion)
-    .reduce((acc, p) => acc + Number(p.cantidad || 0), 0);
+    .filter(p => String(p.lote).trim() === String(loteNum).trim() && normPresentacion(p.presentacion) === presNorm)
+    .reduce((acc, p) => acc + toNum(p.cantidad), 0);
 
   return Math.max(0, ingreso - salidas);
 }
 
 function getAvailableLotesForProduct(producto, presentacion) {
+  const prodNorm = normProducto(producto);
   return state.lotes
-    .filter(l => l.producto === producto)
+    .filter(l => normProducto(l.producto) === prodNorm)
     .map(l => ({
       lote: l.lote,
       batch: l.batch,
-      fechaVenc: l.fechaVenc || "2099-12-31",
+      fechaVenc: String(l.fechaVenc || "2099-12-31"),
       disponible: getLoteStock(l.lote, presentacion)
     }))
     .filter(x => x.disponible > 0)
-    .sort((a, b) => a.fechaVenc.localeCompare(b.fechaVenc)); // FEFO: vence primero
+    .sort((a, b) => String(a.fechaVenc).localeCompare(String(b.fechaVenc))); // FEFO: vence primero
 }
 
 function getStockGeneral(producto, presentacion) {
+  const prodNorm = normProducto(producto);
   return state.lotes
-    .filter(l => l.producto === producto)
+    .filter(l => normProducto(l.producto) === prodNorm)
     .reduce((sum, l) => sum + getLoteStock(l.lote, presentacion), 0);
 }
 
@@ -388,6 +525,31 @@ function renderSubNav() {
 function render() {
   renderSubNav();
   const c = document.getElementById("mainContainer");
+  if (!cloudLoaded && currentTab !== "config") {
+    if (cloudLoading) {
+      c.innerHTML = `
+        <div class="max-w-md mx-auto my-16 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm text-center space-y-3">
+          <div class="text-4xl animate-bounce">☁️</div>
+          <h2 class="font-extrabold text-lg text-slate-900">Cargando datos desde Google Sheets...</h2>
+          <p class="text-xs text-slate-500">Conectando a tu base de datos en la nube para que veas tu stock y ventas reales en este dispositivo.</p>
+        </div>`;
+      return;
+    }
+    if (cloudError) {
+      c.innerHTML = `
+        <div class="max-w-lg mx-auto my-12 bg-white p-6 rounded-2xl border border-rose-200 shadow-sm text-center space-y-4">
+          <div class="text-4xl">⚠️</div>
+          <h2 class="font-extrabold text-lg text-slate-900">No se pudo conectar con Google Sheets</h2>
+          <p class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3 font-mono">${cloudError}</p>
+          <p class="text-xs text-slate-500">Verifica que hayas implementado el script <b>Code_AppsScript.txt</b> en Google Sheets como <b>Aplicación web</b> con acceso para <b>Cualquier persona</b>.</p>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button onclick="syncFromSheets()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">↻ Reintentar conexión</button>
+            <button onclick="switchMode('admin'); switchTab('config');" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">🔗 Revisar URL de Sheets</button>
+          </div>
+        </div>`;
+      return;
+    }
+  }
   if (currentTab === "pos") c.innerHTML = renderPOS();
   else if (currentTab === "cobranzas") c.innerHTML = renderCobranzas();
   else if (currentTab === "clientes") c.innerHTML = renderClientes();
@@ -515,7 +677,9 @@ function renderPOS() {
             <button onclick="openNewClientModal(true)" class="text-xs font-bold text-orange-600 hover:text-orange-700">+ Nuevo Cliente</button>
           </div>
           <select onchange="posCliente=this.value; render();" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800">
-            ${state.clientes.map(c => `<option value="${c.nombre}" ${c.nombre === posCliente ? "selected" : ""}>${c.nombre} ${c.diasCredito > 0 ? `(Crédito ${c.diasCredito}d)` : ""}</option>`).join("")}
+            ${state.clientes.length
+              ? state.clientes.map(c => `<option value="${c.nombre}" ${c.nombre === posCliente ? "selected" : ""}>${c.nombre} ${c.diasCredito > 0 ? `(Crédito ${c.diasCredito}d)` : ""}</option>`).join("")
+              : `<option value="CLIENTE VARIOS / MOSTRADOR">CLIENTE VARIOS / MOSTRADOR</option>`}
           </select>
           ${clienteDeudaObj ? `
             <div class="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-lg">
@@ -857,15 +1021,11 @@ async function confirmCheckout(total) {
     nuevosPedidos.push(ped);
   });
 
-  saveLocalState();
   posCart = [];
   closeModal();
   render();
-  showToast("Despacho registrado y stock descontado", "ok");
-
-  for (const p of nuevosPedidos) {
-    await postToSheets("addPedido", p);
-  }
+  const ok = await postToSheets("addPedidosBatch", nuevosPedidos);
+  if (ok) showToast("Despacho guardado en Google Sheets y stock descontado", "ok");
 }
 
 // ============================================================
@@ -1007,6 +1167,7 @@ async function confirmAbono(cliente) {
 
   let restante = monto;
   const aplicados = [];
+  const pedidosActualizados = [];
   // Ordenar del más antiguo al más reciente
   const pendientes = state.pedidos
     .filter(p => p.cliente === cliente && p.tipoSalida === "Venta" && (p.total - p.pagado) > 0.01)
@@ -1019,6 +1180,7 @@ async function confirmAbono(cliente) {
     p.pagado = Number((p.pagado + aplicar).toFixed(2));
     restante = Number((restante - aplicar).toFixed(2));
     aplicados.push(p.id);
+    pedidosActualizados.push(p);
   }
 
   const abono = {
@@ -1026,11 +1188,10 @@ async function confirmAbono(cliente) {
     fecha, cliente, monto, metodo, ref, pedidosAplicados: aplicados.join(", ")
   };
   state.abonos.unshift(abono);
-  saveLocalState();
   closeModal();
   render();
-  showToast(`Abono de ${fmtMoney(monto)} aplicado a ${cliente}`, "ok");
-  await postToSheets("addAbono", abono);
+  const ok = await postToSheets("addAbono", { abono, pedidosActualizados });
+  if (ok) showToast(`Abono de ${fmtMoney(monto)} guardado en la nube`, "ok");
 }
 
 // ============================================================
@@ -1138,7 +1299,6 @@ async function saveNewClient(selectInPos) {
   };
   state.clientes.unshift(cli);
   if (selectInPos) posCliente = cli.nombre;
-  saveLocalState();
   closeModal();
   render();
   showToast("Cliente creado correctamente", "ok");
@@ -1248,7 +1408,6 @@ async function saveQuote() {
     notas: document.getElementById("qtNotas").value
   };
   state.cotizaciones.unshift(q);
-  saveLocalState();
   closeModal();
   render();
   showToast("Cotización creada", "ok");
@@ -1437,10 +1596,11 @@ function renderStock() {
     </div>`;
 }
 
-function updateConteo(key, val) {
-  state.conteoFisico[key] = val === "" ? "" : Number(val);
-  saveLocalState();
-  showToast("Conteo físico guardado", "ok");
+async function updateConteo(key, val) {
+  const numVal = val === "" ? "" : Number(val);
+  state.conteoFisico[key] = numVal;
+  const ok = await postToSheets("setConteoFisico", { clave: key, cantidad: numVal });
+  if (ok) showToast("Conteo físico guardado en Google Sheets", "ok");
 }
 
 // ============================================================
@@ -1574,7 +1734,6 @@ async function saveNewLote() {
     obs: document.getElementById("nlObs").value.trim()
   };
   state.lotes.push(obj);
-  saveLocalState();
   closeModal();
   render();
   showToast(`Lote ${lote} ingresado (+${pulpaKg} kg al Stock Bien Food)`, "ok");
@@ -1664,7 +1823,6 @@ async function saveInsumo() {
   };
   if (!obj.insumo) return showToast("Ingresa el nombre del insumo", "err");
   state.insumos.unshift(obj);
-  saveLocalState();
   closeModal();
   render();
   showToast("Insumo registrado", "ok");
@@ -1784,7 +1942,6 @@ async function saveGasto() {
     valorVenta, igv, total, voucher: "-", estado: "Pagado"
   };
   state.gastos.unshift(obj);
-  saveLocalState();
   closeModal();
   render();
   showToast("Gasto registrado correctamente", "ok");
@@ -1796,26 +1953,36 @@ async function saveGasto() {
 // ============================================================
 function renderConfig() {
   return `
-    <div class="max-w-2xl mx-auto bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+    <div class="max-w-2xl mx-auto bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
       <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-2">☁️ MODO 100% NUBE ACTIVO</div>
         <h2 class="font-extrabold text-lg text-slate-900">Conexión con Google Sheets</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Tu enlace oficial de Google Apps Script (/exec) ya está conectado por defecto.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Todos tus datos viven exclusivamente en tu Google Sheet. Al abrir esta web desde cualquier celular o PC verás siempre la misma información actualizada.</p>
       </div>
+
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+        <div class="bg-slate-50 border rounded-xl p-2.5"><div class="text-[10px] font-bold text-slate-400">LOTES</div><div class="text-lg font-extrabold">${state.lotes.length}</div></div>
+        <div class="bg-slate-50 border rounded-xl p-2.5"><div class="text-[10px] font-bold text-slate-400">CLIENTES</div><div class="text-lg font-extrabold">${state.clientes.length}</div></div>
+        <div class="bg-slate-50 border rounded-xl p-2.5"><div class="text-[10px] font-bold text-slate-400">VENTAS</div><div class="text-lg font-extrabold">${state.pedidos.length}</div></div>
+        <div class="bg-slate-50 border rounded-xl p-2.5"><div class="text-[10px] font-bold text-slate-400">ABONOS</div><div class="text-lg font-extrabold">${state.abonos.length}</div></div>
+        <div class="bg-slate-50 border rounded-xl p-2.5"><div class="text-[10px] font-bold text-slate-400">INSUMOS</div><div class="text-lg font-extrabold">${state.insumos.length}</div></div>
+        <div class="bg-slate-50 border rounded-xl p-2.5"><div class="text-[10px] font-bold text-slate-400">GASTOS</div><div class="text-lg font-extrabold">${state.gastos.length}</div></div>
+      </div>
+
       <div>
         <label class="text-xs font-bold text-slate-600 block mb-1">URL del Web App (Apps Script /exec)</label>
         <input id="cfgUrl" type="text" value="${getScriptUrl()}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-mono bg-slate-50" />
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="saveConfigUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">Guardar URL y Probar</button>
-        <button onclick="syncFromSheets()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">↻ Sincronizar Ahora</button>
-        <button onclick="resetDemoData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold ml-auto">Restaurar datos base</button>
+        <button onclick="saveConfigUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">Guardar URL y Conectar</button>
+        <button onclick="syncFromSheets()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">↻ Recargar desde Google Sheets</button>
       </div>
       <div class="pt-4 border-t border-slate-200 space-y-2.5">
-        <h3 class="font-extrabold text-sm text-slate-900">📥 Carga Masiva desde Excel (.xlsx)</h3>
-        <p class="text-xs text-slate-500">Descarga la plantilla oficial, llénala en Excel con tus lotes, clientes, ventas, insumos y gastos, y súbela aquí de una sola vez.</p>
+        <h3 class="font-extrabold text-sm text-slate-900">📥 Carga Masiva a la Nube desde Excel (.xlsx)</h3>
+        <p class="text-xs text-slate-500">Descarga la plantilla oficial, llénala en Excel y súbela aquí: se guardará directamente en Google Sheets para todos tus dispositivos.</p>
         <div class="flex flex-wrap gap-2">
           <button onclick="downloadExcelTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl text-xs font-extrabold">📄 Descargar Plantilla Excel</button>
-          <button onclick="openExcelImportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow">📥 Subir Excel Completo</button>
+          <button onclick="openExcelImportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow">📥 Subir Excel a Google Sheets</button>
         </div>
       </div>
     </div>`;
@@ -1823,16 +1990,9 @@ function renderConfig() {
 
 function saveConfigUrl() {
   const url = document.getElementById("cfgUrl").value.trim();
-  localStorage.setItem("pulpasya_script_url", url);
+  if (url) localStorage.setItem("pulpasya_script_url", url);
+  else localStorage.removeItem("pulpasya_script_url");
   syncFromSheets();
-}
-
-function resetDemoData() {
-  if (!confirm("¿Restaurar los datos locales iniciales del Excel?")) return;
-  localStorage.removeItem(STORAGE_KEY);
-  state = loadLocalState();
-  render();
-  showToast("Datos locales restaurados", "ok");
 }
 
 
@@ -1911,21 +2071,20 @@ async function saveEditLote(idx) {
     obs: document.getElementById("elObs").value.trim()
   };
   state.lotes[idx] = updated;
-  saveLocalState();
   closeModal();
   render();
   showToast(`Lote ${lote} actualizado correctamente`, "ok");
   await postToSheets("updateLote", updated);
 }
 
-function deleteLote(idx) {
+async function deleteLote(idx) {
   const l = state.lotes[idx];
-  if (!confirm(`¿Seguro que deseas eliminar el Lote ${l.lote}?`)) return;
+  if (!confirm(`¿Seguro que deseas eliminar el Lote ${l.lote} de Google Sheets?`)) return;
   state.lotes.splice(idx, 1);
-  saveLocalState();
   closeModal();
   render();
-  showToast(`Lote ${l.lote} eliminado`, "ok");
+  const ok = await postToSheets("deleteLote", { id: l.id });
+  if (ok) showToast(`Lote ${l.lote} eliminado de Google Sheets`, "ok");
 }
 
 function openEditInsumoModal(idx) {
@@ -1955,14 +2114,14 @@ function openEditInsumoModal(idx) {
       </select>
       <div class="flex gap-2">
         <button onclick="saveEditInsumo(${idx})" class="flex-1 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs">💾 Guardar</button>
-        <button onclick="state.insumos.splice(${idx},1); saveLocalState(); closeModal(); render(); showToast('Insumo eliminado');" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑️</button>
+        <button onclick="deleteInsumo(${idx})" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑️</button>
       </div>
     </div>
   `);
 }
 
-function saveEditInsumo(idx) {
-  state.insumos[idx] = {
+async function saveEditInsumo(idx) {
+  const updated = {
     ...state.insumos[idx],
     insumo: document.getElementById("eiNom").value.trim(),
     unidad: document.getElementById("eiUni").value.trim(),
@@ -1972,10 +2131,21 @@ function saveEditInsumo(idx) {
     usado: Number(document.getElementById("eiUsa").value || 0),
     estado: document.getElementById("eiEst").value
   };
-  saveLocalState();
+  state.insumos[idx] = updated;
   closeModal();
   render();
-  showToast("Insumo actualizado", "ok");
+  const ok = await postToSheets("updateInsumo", updated);
+  if (ok) showToast("Insumo actualizado en Google Sheets", "ok");
+}
+
+async function deleteInsumo(idx) {
+  const i = state.insumos[idx];
+  if (!confirm(`¿Eliminar el insumo "${i.insumo}" de Google Sheets?`)) return;
+  state.insumos.splice(idx, 1);
+  closeModal();
+  render();
+  const ok = await postToSheets("deleteInsumo", { id: i.id });
+  if (ok) showToast("Insumo eliminado de Google Sheets", "ok");
 }
 
 function openEditGastoModal(idx) {
@@ -2003,18 +2173,18 @@ function openEditGastoModal(idx) {
       </div>
       <div class="flex gap-2">
         <button onclick="saveEditGasto(${idx})" class="flex-1 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs">💾 Guardar</button>
-        <button onclick="state.gastos.splice(${idx},1); saveLocalState(); closeModal(); render(); showToast('Gasto eliminado');" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑️</button>
+        <button onclick="deleteGasto(${idx})" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑️</button>
       </div>
     </div>
   `);
 }
 
-function saveEditGasto(idx) {
+async function saveEditGasto(idx) {
   const total = parseFloat(document.getElementById("egTotal").value || 0);
   const conIgv = document.getElementById("egConIgv").checked;
   const valorVenta = conIgv ? Number((total / 1.18).toFixed(2)) : total;
   const igv = conIgv ? Number((total - valorVenta).toFixed(2)) : 0;
-  state.gastos[idx] = {
+  const updated = {
     ...state.gastos[idx],
     proveedor: document.getElementById("egProv").value.trim(),
     comprobante: document.getElementById("egComp").value.trim(),
@@ -2022,10 +2192,21 @@ function saveEditGasto(idx) {
     batch: document.getElementById("egBatch").value.trim(),
     valorVenta, igv, total
   };
-  saveLocalState();
+  state.gastos[idx] = updated;
   closeModal();
   render();
-  showToast("Gasto actualizado", "ok");
+  const ok = await postToSheets("updateGasto", updated);
+  if (ok) showToast("Gasto actualizado en Google Sheets", "ok");
+}
+
+async function deleteGasto(idx) {
+  const g = state.gastos[idx];
+  if (!confirm(`¿Eliminar el gasto de "${g.proveedor}" de Google Sheets?`)) return;
+  state.gastos.splice(idx, 1);
+  closeModal();
+  render();
+  const ok = await postToSheets("deleteGasto", { id: g.id });
+  if (ok) showToast("Gasto eliminado de Google Sheets", "ok");
 }
 
 // ============================================================
@@ -2284,19 +2465,22 @@ async function applyExcelImport(mode) {
     state.insumos = [...p.insumos, ...state.insumos];
     state.gastos = [...p.gastos, ...state.gastos];
   }
-  saveLocalState();
   closeModal();
   render();
-  showToast("Excel importado con éxito. Sincronizando con Google Sheets...", "ok");
-
-  // Sincronizar en lote hacia Google Sheets
-  for (const item of p.lotes) await postToSheets("addLote", item);
-  for (const item of p.clientes) await postToSheets("addCliente", item);
-  for (const item of p.pedidos) await postToSheets("addPedido", item);
-  for (const item of p.abonos) await postToSheets("addAbono", item);
-  for (const item of p.insumos) await postToSheets("addInsumo", item);
-  for (const item of p.gastos) await postToSheets("addGasto", item);
-  setSyncStatus("ok", "Importación sincronizada");
+  showToast("Subiendo Excel a Google Sheets...", "ok");
+  const ok = await postToSheets("syncAll", {
+    mode,
+    clientes: mode === "replace" ? state.clientes : p.clientes,
+    lotes: mode === "replace" ? state.lotes : p.lotes,
+    pedidos: mode === "replace" ? state.pedidos : p.pedidos,
+    abonos: mode === "replace" ? state.abonos : p.abonos,
+    insumos: mode === "replace" ? state.insumos : p.insumos,
+    gastos: mode === "replace" ? state.gastos : p.gastos
+  });
+  if (ok) {
+    setSyncStatus("ok", "Nube Sincronizada");
+    showToast("Excel guardado en Google Sheets (visible en todos tus dispositivos)", "ok");
+  }
 }
 
 function downloadExcelTemplate() {
@@ -2336,9 +2520,8 @@ function downloadExcelTemplate() {
   showToast("Plantilla Excel descargada", "ok");
 }
 
-// INICIALIZAR
-render();
-syncFromSheets();
+// INICIALIZAR 100% DESDE LA NUBE
+syncFromSheets(true);
 </script>
 </body>
 </html>
