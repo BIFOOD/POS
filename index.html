@@ -448,14 +448,22 @@ async function syncFromSheets(silent = false) {
 // ============================================================
 // INVENTARIO, FEFO Y DEUDAS
 // ============================================================
+let salIdxCache = null;
+function getSalIdx() {
+  if (salIdxCache) return salIdxCache;
+  salIdxCache = new Map();
+  for (const p of state.pedidos) {
+    const k = String(p.lote).trim() + "|" + normPresentacion(p.presentacion);
+    salIdxCache.set(k, (salIdxCache.get(k) || 0) + toNum(p.cantidad));
+  }
+  return salIdxCache;
+}
 function getLoteStock(loteNum, presentacion) {
   const pres = normPresentacion(presentacion);
   const l = state.lotes.find(x => String(x.lote).trim() === String(loteNum).trim());
   if (!l) return 0;
   const ing = pres === "1 kg" ? toNum(l.ing1kg) : pres === "500 g" ? toNum(l.ing500g) : pres === "200 g" ? toNum(l.ing200g) : 0;
-  const sal = state.pedidos
-    .filter(p => String(p.lote).trim() === String(loteNum).trim() && normPresentacion(p.presentacion) === pres)
-    .reduce((s, p) => s + toNum(p.cantidad), 0);
+  const sal = getSalIdx().get(String(loteNum).trim() + "|" + pres) || 0;
   return Math.max(0, ing - sal);
 }
 
@@ -566,6 +574,7 @@ function renderNav() {
 }
 
 function render() {
+  salIdxCache = null; // el índice de salidas se recalcula tras cada cambio
   renderNav();
   const c = document.getElementById("mainContainer");
   if (!cloudLoaded && currentTab !== "config") {
@@ -1108,10 +1117,12 @@ async function saveEditPedido(id) {
   if (ok) showToast("Venta actualizada en Google Sheets", "ok");
 }
 async function deletePedidoConfirmed(id) {
+  const backup = state.pedidos.slice();
   state.pedidos = state.pedidos.filter(x => x.id !== id);
   render();
-  const ok = await postToSheets("syncAll", { mode: "replace", pedidos: state.pedidos });
-  if (ok) showToast("Venta eliminada de Google Sheets", "ok");
+  const ok = await postToSheets("deletePedido", { id });
+  if (ok) showToast("Venta eliminada y stock devuelto al lote", "ok");
+  else { state.pedidos = backup; render(); }
 }
 
 // ============================================================
@@ -1244,10 +1255,12 @@ async function confirmAbono(cliente) {
   if (ok) showToast("Abono guardado en Google Sheets", "ok");
 }
 async function deleteAbonoConfirmed(id) {
+  const backup = state.abonos.slice();
   state.abonos = state.abonos.filter(a => a.id !== id);
   render();
-  const ok = await postToSheets("syncAll", { mode: "replace", abonos: state.abonos });
+  const ok = await postToSheets("deleteAbono", { id });
   if (ok) showToast("Abono eliminado de Sheets", "ok");
+  else { state.abonos = backup; render(); }
 }
 
 // ============================================================
@@ -1377,10 +1390,12 @@ async function saveEditClient(id) {
   if (ok) showToast("Cliente actualizado en Sheets", "ok");
 }
 async function deleteClientConfirmed(id) {
+  const backup = state.clientes.slice();
   state.clientes = state.clientes.filter(x => x.id !== id);
   render();
-  const ok = await postToSheets("syncAll", { mode: "replace", clientes: state.clientes });
+  const ok = await postToSheets("deleteCliente", { id });
   if (ok) showToast("Cliente eliminado de Sheets", "ok");
+  else { state.clientes = backup; render(); }
 }
 
 // ============================================================
@@ -1813,10 +1828,13 @@ async function saveEditLote(id) {
   if (ok) showToast("Lote actualizado en Sheets", "ok");
 }
 async function deleteLoteConfirmed(id) {
+  const l = state.lotes.find(x => x.id === id);
+  const backup = state.lotes.slice();
   state.lotes = state.lotes.filter(x => x.id !== id);
   render();
-  const ok = await postToSheets("deleteLote", { id });
+  const ok = await postToSheets("deleteLote", { id, lote: l ? l.lote : "" });
   if (ok) showToast("Lote eliminado de Sheets", "ok");
+  else { state.lotes = backup; render(); }
 }
 
 // ============================================================
@@ -1935,10 +1953,12 @@ async function saveEditInsumo(id) {
   showToast("Insumo actualizado", "ok");
 }
 async function deleteInsumoConfirmed(id) {
+  const backup = state.insumos.slice();
   state.insumos = state.insumos.filter(x => x.id !== id);
   render();
-  await postToSheets("deleteInsumo", { id });
-  showToast("Insumo eliminado", "ok");
+  const ok = await postToSheets("deleteInsumo", { id });
+  if (ok) showToast("Insumo eliminado", "ok");
+  else { state.insumos = backup; render(); }
 }
 
 // ============================================================
@@ -2092,10 +2112,12 @@ async function saveEditGasto(id) {
   showToast("Gasto actualizado", "ok");
 }
 async function deleteGastoConfirmed(id) {
+  const backup = state.gastos.slice();
   state.gastos = state.gastos.filter(x => x.id !== id);
   render();
-  await postToSheets("deleteGasto", { id });
-  showToast("Gasto eliminado", "ok");
+  const ok = await postToSheets("deleteGasto", { id });
+  if (ok) showToast("Gasto eliminado", "ok");
+  else { state.gastos = backup; render(); }
 }
 
 // ============================================================
