@@ -1565,6 +1565,7 @@ function renderStock() {
               <tr>
                 <th class="px-4 py-3 font-medium">Lote / Batch</th>
                 <th class="px-4 py-3 font-medium">Fecha Prod.</th>
+                <th class="px-4 py-3 font-medium">Ingreso almacén</th>
                 <th class="px-4 py-3 font-medium">Producto</th>
                 <th class="px-4 py-3 font-medium">Gramaje</th>
                 <th class="px-4 py-3 font-medium">Vencimiento</th>
@@ -1579,6 +1580,7 @@ function renderStock() {
                 <tr class="hover:bg-zinc-50/70">
                   <td class="px-4 py-2.5"><div class="font-semibold text-zinc-900 font-mono">${esc(r.lote)}</div><div class="text-[11px] text-zinc-400">${esc(r.batch)}</div></td>
                   <td class="px-4 py-2.5 tabular text-zinc-600">${esc(r.fechaProd || "—")}</td>
+                  <td class="px-4 py-2.5 tabular text-zinc-600">${esc(r.fechaDesp || "—")}</td>
                   <td class="px-4 py-2.5 text-zinc-800">${esc(r.producto)}</td>
                   <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-zinc-100 rounded-md font-medium">${esc(r.g)}</span></td>
                   <td class="px-4 py-2.5 tabular text-zinc-500">${esc(r.fechaVenc)}</td>
@@ -1665,6 +1667,7 @@ function renderCITE() {
           <thead class="bg-zinc-50/80 text-zinc-500 border-b border-zinc-200/80">
             <tr>
               <th class="px-4 py-3 font-medium">Fecha Prod.</th>
+              <th class="px-4 py-3 font-medium">Ingreso almacén</th>
               <th class="px-4 py-3 font-medium">Lote / Batch</th>
               <th class="px-4 py-3 font-medium">Producto</th>
               <th class="px-4 py-3 font-medium">Vencimiento</th>
@@ -1675,11 +1678,12 @@ function renderCITE() {
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-100">
-            ${filtered.length === 0 ? `<tr><td colspan="8" class="px-4 py-10 text-center text-zinc-400">No hay lotes con estos filtros.</td></tr>` : filtered.map(l => {
+            ${filtered.length === 0 ? `<tr><td colspan="9" class="px-4 py-10 text-center text-zinc-400">No hay lotes con estos filtros.</td></tr>` : filtered.map(l => {
               const r = l.mpKg > 0 ? ((l.pulpaKg / l.mpKg) * 100).toFixed(1) : "0.0";
               return `
                 <tr class="hover:bg-zinc-50/70">
                   <td class="px-4 py-3 tabular whitespace-nowrap text-zinc-600">${esc(l.fechaProd || l.fechaDesp || "—")}</td>
+                  <td class="px-4 py-3 tabular whitespace-nowrap text-zinc-600">${esc(l.fechaDesp || "—")}</td>
                   <td class="px-4 py-3">
                     <div class="font-semibold text-zinc-900 font-mono">${esc(l.lote)}</div>
                     <div class="text-[11px] text-zinc-400">${esc(l.batch)}${l.fost ? ' · FOST ' + esc(l.fost) : ''}</div>
@@ -1721,8 +1725,9 @@ function openNewLoteModal() {
       <div><label class="text-xs font-medium text-zinc-600 block mb-1">Producto</label>
         <select id="nlProd" class="input-min w-full"><option>Pulpa sin semilla pasteurizada</option><option>Pulpa con semilla congelada</option></select>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-3 gap-3">
         <div><label class="text-xs font-medium text-zinc-600 block mb-1">Fecha Producción</label><input id="nlFProd" type="date" value="${todayStr()}" class="input-min w-full" /></div>
+        <div><label class="text-xs font-medium text-zinc-600 block mb-1">Ingreso a almacén</label><input id="nlFDesp" type="date" value="${todayStr()}" class="input-min w-full" /></div>
         <div><label class="text-xs font-medium text-zinc-600 block mb-1">Fecha Vencimiento</label><input id="nlFVenc" type="date" class="input-min w-full" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
@@ -1756,7 +1761,7 @@ async function saveNewLote() {
     fost: document.getElementById("nlFost").value.trim(),
     lote, producto: document.getElementById("nlProd").value,
     fechaProd: document.getElementById("nlFProd").value || todayStr(),
-    fechaDesp: todayStr(),
+    fechaDesp: document.getElementById("nlFDesp").value || todayStr(),
     fechaVenc: document.getElementById("nlFVenc").value || "2027-12-31",
     mpKg: toNum(document.getElementById("nlMP").value),
     pulpaKg, ing1kg: u1, ing500g: u5, ing200g: u2, saldoKg: 0,
@@ -1784,8 +1789,9 @@ function openEditLoteModal(id) {
           <option ${l.producto==='Pulpa con semilla congelada'?'selected':''}>Pulpa con semilla congelada</option>
         </select>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-3 gap-3">
         <div><label class="text-xs font-medium text-zinc-600 block mb-1">Fecha Prod.</label><input id="elFProd" type="date" value="${esc(l.fechaProd)}" class="input-min w-full" /></div>
+        <div><label class="text-xs font-medium text-zinc-600 block mb-1">Ingreso almacén</label><input id="elFDesp" type="date" value="${esc(l.fechaDesp)}" class="input-min w-full" /></div>
         <div><label class="text-xs font-medium text-zinc-600 block mb-1">Vencimiento</label><input id="elFVenc" type="date" value="${esc(l.fechaVenc)}" class="input-min w-full" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
@@ -1815,6 +1821,7 @@ async function saveEditLote(id) {
     lote: document.getElementById("elLote").value.trim(),
     producto: document.getElementById("elProd").value,
     fechaProd: document.getElementById("elFProd").value,
+    fechaDesp: document.getElementById("elFDesp").value || state.lotes[idx].fechaDesp || "",
     fechaVenc: document.getElementById("elFVenc").value,
     mpKg: toNum(document.getElementById("elMP").value),
     fost: document.getElementById("elFost").value.trim(),
