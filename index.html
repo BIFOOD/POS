@@ -596,6 +596,7 @@ function renderNav() {
 }
 
 function render() {
+  setTimeout(rebuildStickyHeaders, 0);
   salIdxCache = null; // el índice de salidas se recalcula tras cada cambio
   renderNav();
   const c = document.getElementById("mainContainer");
@@ -2340,6 +2341,56 @@ function unlockApp() {
   document.getElementById("loginGate").remove();
 }
 if (sessionStorage.getItem("pulpasya_ok") === "1") document.getElementById("loginGate")?.remove();
+
+// ENCABEZADOS FIJOS: al bajar, el encabezado de cada tabla se queda debajo de la barra superior
+let stickyList = [];
+function rebuildStickyHeaders() {
+  stickyList.forEach(s => s.layer.remove());
+  stickyList = [];
+  document.querySelectorAll('[class*="overflow-x-auto"]').forEach(wrap => {
+    const table = wrap.querySelector("table");
+    const thead = table && table.tHead;
+    if (!thead) return;
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:fixed;top:0;left:0;overflow:hidden;display:none;z-index:25;pointer-events:none;background:#fff;box-shadow:0 1px 0 #e4e4e7;";
+    const ct = document.createElement("table");
+    ct.className = table.className;
+    ct.style.cssText = "table-layout:fixed;border-collapse:collapse;";
+    const cthead = thead.cloneNode(true);
+    ct.appendChild(cthead);
+    layer.appendChild(ct);
+    document.body.appendChild(layer);
+    wrap.addEventListener("scroll", updateStickyHeaders, { passive: true });
+    stickyList.push({ wrap, table, thead, layer, ct, cthead });
+  });
+  updateStickyHeaders();
+}
+function updateStickyHeaders() {
+  const barra = document.querySelector("header");
+  const top = barra ? barra.getBoundingClientRect().bottom : 0;
+  stickyList.forEach(s => {
+    const wr = s.wrap.getBoundingClientRect();
+    const headH = s.thead.getBoundingClientRect().height;
+    const visible = wr.top < top && wr.bottom > top + headH;
+    if (!visible) { s.layer.style.display = "none"; return; }
+    s.layer.style.display = "block";
+    s.layer.style.top = top + "px";
+    s.layer.style.left = (wr.left + s.wrap.clientLeft) + "px";
+    s.layer.style.width = s.wrap.clientWidth + "px";
+    s.layer.style.height = headH + "px";
+    const ths = s.thead.querySelectorAll("th");
+    const cths = s.cthead.querySelectorAll("th");
+    ths.forEach((t, i) => {
+      if (!cths[i]) return;
+      const w = t.getBoundingClientRect().width + "px";
+      cths[i].style.width = w; cths[i].style.minWidth = w; cths[i].style.maxWidth = w;
+    });
+    s.ct.style.width = s.table.getBoundingClientRect().width + "px";
+    s.ct.style.marginLeft = (-s.wrap.scrollLeft) + "px";
+  });
+}
+window.addEventListener("scroll", updateStickyHeaders, { passive: true });
+window.addEventListener("resize", rebuildStickyHeaders);
 
 // INICIO
 syncFromSheets(true);
