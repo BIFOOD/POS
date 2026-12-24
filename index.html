@@ -2454,7 +2454,12 @@ function resumenBatches() {
     });
     const productos = [...prodMap.values()].map(p => ({ ...p, costo: mp > 0 ? costo * p.mp / mp : 0 }));
     return { ...b, mp, kg, merma: mp - kg, rend: mp > 0 ? kg / mp * 100 : 0, costo, productos };
-  }).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }).sort((a, b) => {
+    const na = parseInt((a.nombre.match(/\d+/) || ["0"])[0], 10);
+    const nb = parseInt((b.nombre.match(/\d+/) || ["0"])[0], 10);
+    if (na !== nb) return nb - na; // número de batch: 4, 3, 2, 1
+    return b.fecha.localeCompare(a.fecha);
+  });
 }
 function renderBatches() {
   const data = resumenBatches();
