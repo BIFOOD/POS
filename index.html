@@ -22,6 +22,41 @@
     .btn-danger-ghost { background: #ffffff; color: #b91c1c; border: 1px solid #fecaca; border-radius: 8px; font-weight: 500; transition: all .15s; }
     .btn-danger-ghost:hover { background: #fef2f2; }
   </style>
+<style id="tema-pulpaya">
+  :root { --verde:#0B8F3C; --verde-osc:#076B2C; --verde-claro:#E9F7EE; --naranja:#F5A01A; --crema:#FBFAF4; }
+  body { background: radial-gradient(1100px 480px at 92% -8%, #E4F5EA 0%, transparent 60%), radial-gradient(900px 420px at -8% 12%, #FFF3DA 0%, transparent 55%), var(--crema) !important; }
+  header { background: rgba(255,255,255,.88) !important; border-bottom: 1px solid #D5EBDB !important; box-shadow: 0 10px 30px -22px rgba(7,107,44,.45) !important; }
+  .card { background:#fff !important; border:1px solid #DCEFE2 !important; border-radius:18px !important; box-shadow: 0 1px 2px rgba(7,107,44,.05), 0 12px 28px -20px rgba(7,107,44,.28) !important; transition: box-shadow .3s ease, transform .3s cubic-bezier(.2,.7,.2,1); }
+  .card:hover { box-shadow: 0 2px 4px rgba(7,107,44,.06), 0 18px 36px -20px rgba(7,107,44,.38) !important; }
+  .btn-primary { background: linear-gradient(135deg, var(--verde), var(--verde-osc)) !important; border-radius:12px !important; box-shadow: 0 10px 20px -12px rgba(7,107,44,.8); transition: transform .18s ease, box-shadow .2s ease, filter .2s ease; }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 14px 24px -12px rgba(7,107,44,.85); }
+  .btn-primary:active { transform: scale(.98); }
+  .btn-primary:disabled { box-shadow:none; }
+  .btn-ghost { border-radius:12px !important; border-color:#CFE7D6 !important; color:#1F4D31 !important; transition: all .2s ease; }
+  .btn-ghost:hover { background: var(--verde-claro) !important; border-color:#B2DCBF !important; color: var(--verde-osc) !important; }
+  .input-min { border-color:#D2E9D9 !important; border-radius:12px !important; transition: border-color .2s, box-shadow .2s; }
+  .input-min:focus { border-color: var(--verde) !important; box-shadow: 0 0 0 3px rgba(11,143,60,.16) !important; }
+  [class*="bg-zinc-900"] { background-color: var(--verde) !important; }
+  [class*="border-zinc-900"] { border-color: var(--naranja) !important; }
+  [class*="bg-zinc-50"] { background-color: #F3FAF5 !important; }
+  [class*="border-zinc-200"] { border-color: #DCEFE2 !important; }
+  button { transition: transform .15s ease, background-color .2s ease, color .2s ease, border-color .2s ease; }
+  button:active { transform: scale(.97); }
+
+  @keyframes subir { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+  @keyframes zoom { from { opacity:0; transform: scale(.96) translateY(6px); } to { opacity:1; transform: none; } }
+  @keyframes aparecer { from { opacity:0; } to { opacity:1; } }
+  #mainContainer.entrar > * { animation: subir .5s cubic-bezier(.2,.7,.2,1) both; }
+  #mainContainer.entrar .grid > * { animation: subir .5s cubic-bezier(.2,.7,.2,1) both; }
+  #mainContainer.entrar .grid > *:nth-child(2) { animation-delay:.05s; }
+  #mainContainer.entrar .grid > *:nth-child(3) { animation-delay:.1s; }
+  #mainContainer.entrar .grid > *:nth-child(4) { animation-delay:.15s; }
+  #mainContainer.entrar .grid > *:nth-child(5) { animation-delay:.2s; }
+  #mainContainer.entrar .grid > *:nth-child(6) { animation-delay:.25s; }
+  .fixed.inset-0 { animation: aparecer .2s ease both; }
+  .fixed.inset-0 > * { animation: zoom .32s cubic-bezier(.2,.7,.2,1) both; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- ACCESO -->
@@ -595,7 +630,27 @@ function renderNav() {
   }).join("");
 }
 
+let lastRenderTab = null;
 function render() {
+  const ae = document.activeElement;
+  const esCampo = ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA");
+  const firma = el => [el.tagName, el.getAttribute("oninput") || "", el.getAttribute("onchange") || "", el.getAttribute("placeholder") || "", el.id || "", el.type || ""].join("|");
+  const key = esCampo ? firma(ae) : null;
+  const tag = esCampo ? ae.tagName.toLowerCase() : null;
+  const sel = esCampo && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
+  const cambioTab = lastRenderTab !== currentTab;
+  lastRenderTab = currentTab;
+  renderCore();
+  const mc = document.getElementById("mainContainer");
+  if (mc) mc.classList.toggle("entrar", cambioTab); // animación de entrada solo al cambiar de pestaña
+  if (!key) return;
+  const cand = [...document.querySelectorAll(tag)].find(el => firma(el) === key);
+  if (cand) {
+    cand.focus({ preventScroll: true });
+    if (sel && cand.setSelectionRange) { try { cand.setSelectionRange(sel[0], sel[1]); } catch (_) {} }
+  }
+}
+function renderCore() {
   setTimeout(rebuildStickyHeaders, 0);
   salIdxCache = null; // el índice de salidas se recalcula tras cada cambio
   renderNav();
