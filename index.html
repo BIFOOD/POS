@@ -2904,16 +2904,134 @@ function openAsistente() {
     <div class="flex justify-between items-center border-b border-zinc-100 pb-3"><h3 class="font-semibold text-base">Pregunta al sistema</h3><button onclick="closeModal()" class="text-zinc-400 text-lg">✕</button></div>
     <p class="text-xs text-zinc-500">Escribe lo que quieres ver o saber, con tus palabras.</p>
     <textarea id="asPregunta" rows="3" class="input-min w-full text-sm" placeholder="Ej: quiero ver el stock de bolsas, ¿cuánto vendí en diciembre?"></textarea>
-    <div class="flex flex-wrap gap-2">${ejemplos.map(e => `<button onclick="document.getElementById('asPregunta').value=this.textContent" class="btn-ghost px-2.5 py-1 text-[11px]">${esc(e)}</button>`).join("")}</div>
+    <div class="flex flex-wrap gap-2">${ejemplos.map(e => `<button onclick="preguntarRapido(this.textContent)" class="btn-ghost px-2.5 py-1 text-[11px]">${esc(e)}</button>`).join("")}</div>
     <div id="asResp"></div>
     <div class="flex justify-end"><button onclick="enviarAsistente()" class="btn-primary px-5 py-2 text-xs">Preguntar</button></div>
   </div>`);
   setTimeout(() => document.getElementById("asPregunta")?.focus(), 50);
 }
+function normTxt(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+const MESES_ASIS_ = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+function mesDePregunta(t) {
+  const hoyD = new Date(todayStr());
+  const y = (t.match(/20\d\d/) || [String(hoyD.getFullYear())])[0];
+  let m = -1;
+  MESES_ASIS_.forEach((n, i) => { if (t.includes(n)) m = i; });
+  if (m < 0 && /este mes/.test(t)) m = hoyD.getMonth();
+  if (m < 0 && /mes pasado/.test(t)) m = (hoyD.getMonth() + 11) % 12;
+  if (m < 0) return null;
+  return { ym: y + "-" + String(m + 1).padStart(2, "0"), label: MESES_ASIS_[m].charAt(0).toUpperCase() + MESES_ASIS_[m].slice(1) + " " + y };
+}
+function stockPulpaAsis(filtro) {
+  const factor = { "1 kg": 1, "500 g": 0.5, "200 g": 0.2 };
+  let kg = 0; const bolsas = {};
+  state.lotes.forEach(l => {
+    if (!filtro(l.producto)) return;
+    ["1 kg", "500 g", "200 g"].forEach(p => {
+      const d = Math.max(0, getLoteStock(l.lote, p) || 0);
+      if (d > 0) { kg += d * factor[p]; bolsas[p] = (bolsas[p] || 0) + d; }
+    });
+  });
+  return { kg: round2(kg), bolsas };
+}
+function labelTab(modo, tab) { const t = (TABS[modo] || []).find(x => x.id === tab); return t ? t.label : tab; }
+function respuestaLocal(preguntaRaw) {
+  const t = normTxt(preguntaRaw);
+  const ventas = state.pedidos.filter(p => !p.anulado && p.tipoSalida === "Venta");
+  // 1) Ventas de un mes
+  if (/vend|venta|factur|ingres|cuanto he|cuanto gane/.test(t) && !/lote|rapid|nueva|registr/.test(t)) {
+    const m = mesDePregunta(t);
+    if (m) {
+      const del = ventas.filter(p => String(p.fecha).startsWith(m.ym));
+      const total = round2(del.reduce((s, p) => s + toNum(p.total), 0));
+      const cobrado = round2(del.reduce((s, p) => s + toNum(p.pagado), 0));
+      return { accion: "responder", modo: "comercial", tab: "historial",
+        texto: `En ${m.label} vendiste S/ ${total.toFixed(2)} en ${del.length} registro(s) de venta.\nCobrado: S/ ${cobrado.toFixed(2)}. Pendiente: S/ ${round2(total - cobrado).toFixed(2)}.` };
+    }
+  }
+  // 2) Pagos pendientes y quién debe
+  if (/deb|deud|pendiente|por cobrar|cobrar|pagos/.test(t) && !/documento|lote|batch|insumo/.test(t)) {
+    const deuda = {};
+    ventas.forEach(p => { const d = Math.max(0, toNum(p.total) - toNum(p.pagado)); if (d > 0) deuda[p.cliente] = (deuda[p.cliente] || 0) + d; });
+    const lista = Object.entries(deuda).sort((a, b) => b[1] - a[1]);
+    if (!lista.length) return { accion: "responder", modo: "comercial", tab: "cobranzas", texto: "No tienes pagos pendientes. Todas las ventas están cobradas." };
+    const total = round2(lista.reduce((s, x) => s + x[1], 0));
+    const top = lista.slice(0, 10).map(([c, v]) => `• ${c}: S/ ${round2(v).toFixed(2)}`).join("\n");
+    return { accion: "responder", modo: "comercial", tab: "cobranzas", texto: `${lista.length} cliente(s) te deben S/ ${total.toFixed(2)} en total:\n${top}` };
+  }
+  // 3) Stock de pulpa en kilos
+  if (/kilo|kg|stock|queda|quedan|disponible|cuanto|cuantos/.test(t) && /pulpa|pasteur|congel|semilla/.test(t)) {
+    const quiereP = /pasteur|sin semilla/.test(t);
+    const quiereC = /congel|con semilla/.test(t);
+    const filtro = p => (quiereP && /sin semilla|pasteur/i.test(p || "")) || (quiereC && /con semilla|congel/i.test(p || "")) || (!quiereP && !quiereC);
+    const s = stockPulpaAsis(filtro);
+    const nombre = quiereP ? "Pulpa pasteurizada (sin semilla)" : quiereC ? "Pulpa congelada (con semilla)" : "Pulpa total";
+    const detalle = Object.entries(s.bolsas).map(([p, n]) => `• ${p}: ${n} bolsa(s)`).join("\n");
+    return { accion: "responder", modo: "admin", tab: "stock", texto: `${nombre}: quedan ${s.kg.toFixed(1)} kg disponibles.${detalle ? "\n" + detalle : ""}` };
+  }
+  // 4) Saldo de ácidos o bolsas
+  if (/acido|bolsa|insumo/.test(t) && /queda|cuanto|cuantos|cuantas|saldo|stock|conciliad|falta|comprad|consumid/.test(t)) {
+    const rows = consumoRows();
+    const nombres = [ACIDO_S, ACIDO_A, BOLSA_1, BOLSA_5, BOLSA_2].filter(n => {
+      const s = keyIns(n);
+      return (!/acido/.test(t) || /acido/i.test(s)) && (!/bolsa/.test(t) || /bolsa/i.test(s));
+    });
+    const lines = nombres.map(n => {
+      const k = keyIns(n);
+      const comprado = state.movInsumos.filter(m => m.tipo === "Compra" && keyIns(m.insumo) === k).reduce((s, m) => s + m.cantidad, 0);
+      const consumido = rows.filter(r => keyIns(r.insumo) === k).reduce((s, r) => s + r.cantidad, 0);
+      const u = /acido/i.test(n) ? "g" : "und";
+      return `• ${n}: comprado ${comprado} ${u}, consumido ${round1(consumido)} ${u}, saldo ${round1(comprado - consumido)} ${u}`;
+    });
+    return { accion: "responder", modo: "admin", tab: "insumos", texto: lines.join("\n") };
+  }
+  // 5) Un batch en particular
+  const bm = t.match(/batch\s*(\d+)/);
+  if (bm && /cuanto|kilo|rend|costo|merma|mp|cuant|cual/.test(t)) {
+    const b = resumenBatches().find(x => normTxt(x.nombre).replace(/\s/g, "") === "batch" + bm[1]);
+    if (b) {
+      const porKg = b.kg > 0 ? ` · S/ ${(b.costo / b.kg).toFixed(2)} por kg` : "";
+      return { accion: "responder", modo: "admin", tab: "batches",
+        texto: `${b.nombre}: MP ${b.mp.toFixed(1)} kg, pulpa ${b.kg.toFixed(1)} kg, merma ${b.merma.toFixed(1)} kg, rendimiento ${b.rend.toFixed(1)}%, costo S/ ${b.costo.toFixed(2)}${porKg}.` };
+    }
+  }
+  // 6) Ir a una pestaña
+  const navs = [
+    [/batch/, "admin", "batches"],
+    [/document|pdf|subir|factura|boleta|despacho|proforma|reporte/, "admin", "documentos"],
+    [/cotiz/, "comercial", "cotizaciones"],
+    [/cliente/, "comercial", "clientes"],
+    [/historial/, "comercial", "historial"],
+    [/gasto/, "admin", "gastos"],
+    [/insumo|acido|bolsa/, "admin", "insumos"],
+    [/stock/, "admin", "stock"],
+    [/lote/, "admin", "cite"],
+    [/venta rapida|vender|nueva venta|\bpos\b/, "comercial", "pos"],
+    [/resumen|inicio/, "comercial", "resumen"],
+    [/conexion|seguridad|config/, "admin", "config"]
+  ];
+  for (const [re, modo, tab] of navs) {
+    if (re.test(t)) return { accion: "ir", modo, tab, texto: "Abriendo " + labelTab(modo, tab) };
+  }
+  return null;
+}
+function mostrarRespuestaAsistente(r, out) {
+  const tabValida = r.modo && TABS[r.modo] && TABS[r.modo].some(t => t.id === r.tab);
+  if (r.accion === "ir" && tabValida) { irA(r.modo, r.tab); if (r.texto) showToast(r.texto, "ok"); return; }
+  out.innerHTML = `<div class="card p-4 text-sm text-zinc-800 whitespace-pre-line">${esc(r.texto || "Sin respuesta")}</div>
+    ${tabValida ? `<div class="flex justify-end mt-3"><button onclick="irA('${r.modo}','${r.tab}')" class="btn-ghost px-3 py-1.5 text-xs">Ir a ${esc(labelTab(r.modo, r.tab))}</button></div>` : ""}`;
+}
+function preguntarRapido(texto) {
+  const el = document.getElementById("asPregunta");
+  if (el) el.value = texto;
+  enviarAsistente();
+}
 async function enviarAsistente() {
   const pregunta = (document.getElementById("asPregunta").value || "").trim();
   const out = document.getElementById("asResp");
   if (!pregunta) return showToast("Escribe tu pregunta", "err");
+  const local = respuestaLocal(pregunta);
+  if (local) return mostrarRespuestaAsistente(local, out);
   out.innerHTML = `<div class="text-xs text-zinc-500">Pensando…</div>`;
   try {
     const res = await fetch(getScriptUrl(), {
@@ -2922,19 +3040,7 @@ async function enviarAsistente() {
     });
     const json = await res.json();
     if (json.status !== "ok") { out.innerHTML = `<div class="text-xs text-rose-600">${esc(json.message || "No se pudo responder")}</div>`; return; }
-    const r = json.respuesta || {};
-    const tabValida = r.modo && TABS[r.modo] && TABS[r.modo].some(t => t.id === r.tab);
-    if (r.accion === "ir" && tabValida) {
-      closeModal();
-      currentMode = r.modo;
-      currentTab = r.tab;
-      if (r.tab === "pos") posModo = "venta";
-      render();
-      if (r.texto) showToast(r.texto, "ok");
-      return;
-    }
-    out.innerHTML = `<div class="card p-4 text-sm text-zinc-800 whitespace-pre-line">${esc(r.texto || "Sin respuesta")}</div>
-      ${tabValida ? `<div class="flex justify-end mt-3"><button onclick="irA('${r.modo}','${r.tab}')" class="btn-ghost px-3 py-1.5 text-xs">Ir a esa pestaña</button></div>` : ""}`;
+    mostrarRespuestaAsistente(json.respuesta || {}, out);
   } catch (err) {
     out.innerHTML = `<div class="text-xs text-rose-600">Error: ${esc(String(err))}</div>`;
   }
