@@ -1751,7 +1751,10 @@ function renderCITE() {
           <h2 class="text-base font-semibold text-zinc-900">Ingreso de Lotes · Planta CITE</h2>
           <p class="text-xs text-zinc-500">Ordenado por fecha de producción ↓ (más reciente primero)</p>
         </div>
-        <button onclick="openNewLoteModal()" class="btn-primary px-4 py-2 text-xs">+ Nuevo Lote CITE</button>
+        <div class="flex gap-2">
+          <button onclick="subirDocumento('reporte')" class="btn-ghost px-4 py-2 text-xs">Subir reporte PDF</button>
+          <button onclick="openNewLoteModal()" class="btn-primary px-4 py-2 text-xs">+ Nuevo Lote CITE</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2123,6 +2126,7 @@ function renderGastosCore() {
       <div class="flex flex-wrap justify-between items-center gap-3">
         <div><h2 class="text-base font-semibold text-zinc-900">Gastos & Finanzas</h2><p class="text-xs text-zinc-500">Ordenado por fecha ↓</p></div>
         <div class="flex gap-2">
+          <button onclick="subirDocumento('proforma')" class="btn-ghost px-4 py-2 text-xs">Subir proforma PDF</button>
           <button onclick="openCompraInsumoModal()" class="btn-ghost px-4 py-2 text-xs">+ Compra de insumo</button>
           <button onclick="openNewGastoModal()" class="btn-primary px-4 py-2 text-xs">+ Nuevo Gasto</button>
         </div>
@@ -2445,6 +2449,66 @@ function unlockApp() {
   document.getElementById("loginGate").remove();
 }
 if (sessionStorage.getItem("pulpasya_ok") === "1") document.getElementById("loginGate")?.remove();
+
+// DOCUMENTOS PDF: Gemini lee el documento y se revisa en el formulario normal antes de guardar
+function subirDocumento(tipo) {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "application/pdf";
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    showToast("Leyendo documento…", "ok");
+    try {
+      const base64 = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result).split(",")[1]);
+        r.onerror = rej;
+        r.readAsDataURL(f);
+      });
+      const res = await fetch(getScriptUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "extraerDocumento", data: { base64, mime: "application/pdf", tipo } })
+      });
+      const json = await res.json();
+      if (json.status !== "ok") return showToast(json.message || "No se pudo leer el documento", "err");
+      aplicarDatosDocumento(tipo, json.datos);
+    } catch (err) {
+      showToast("Error al leer el documento: " + err, "err");
+    }
+  };
+  inp.click();
+}
+function setSelect(id, valor) {
+  const el = document.getElementById(id);
+  if (!el || !valor) return;
+  if (![...el.options].some(o => o.value === valor)) el.add(new Option(valor, valor));
+  el.value = valor;
+}
+function aplicarDatosDocumento(tipo, d) {
+  if (tipo === "reporte") {
+    openNewLoteModal();
+    document.getElementById("nlLote").value = d.lote || "";
+    document.getElementById("nlFost").value = d.fost || "";
+    setSelect("nlProd", /con semilla|congelad/i.test(d.producto || "") ? "Pulpa con semilla congelada" : "Pulpa sin semilla pasteurizada");
+    document.getElementById("nlFProd").value = d.fechaProd || "";
+    document.getElementById("nlFVenc").value = d.fechaVenc || "";
+    document.getElementById("nlMP").value = d.mpKg || "";
+    document.getElementById("nl1kg").value = d.ing1kg || 0;
+    document.getElementById("nl500g").value = d.ing500g || 0;
+    document.getElementById("nl200g").value = d.ing200g || 0;
+    showToast("Revisa los datos y escribe el batch antes de guardar" + (d.otros ? ". Otras presentaciones: " + d.otros : ""), "ok");
+  } else if (tipo === "proforma") {
+    openNewGastoModal();
+    document.getElementById("ngFecha").value = d.fecha || todayStr();
+    document.getElementById("ngProv").value = d.proveedor || "";
+    document.getElementById("ngComp").value = d.numero || "";
+    document.getElementById("ngTot").value = d.importeTotal || "";
+    setSelect("ngCat", d.categoria || "Maquila CITE");
+    showToast("Revisa el batch y el tipo de documento (marca Factura si corresponde) antes de guardar", "ok");
+  }
+}
 
 // INSUMOS: consumo automático por producción y conciliación con compras
 const ACIDO_S = "Acido Sórbico (g)";
