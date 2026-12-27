@@ -3168,22 +3168,125 @@ function preguntarRapido(texto) {
   if (el) el.value = texto;
   enviarAsistente();
 }
+function datasetsERP() {
+  const loteMap = new Map(state.lotes.map(l => [String(l.lote).trim(), l]));
+  const batchDeLote = lote => (loteMap.get(String(lote).trim()) || {}).batch || "";
+  const mesDe = f => String(f || "").slice(0, 7);
+  const anioDe = f => String(f || "").slice(0, 4);
+  return {
+    ventas: state.pedidos.map(p => ({
+      id: p.id, fecha: p.fecha, mes: mesDe(p.fecha), anio: anioDe(p.fecha), cliente: p.cliente, producto: p.producto,
+      tipo_producto: /con semilla|congel/i.test(p.producto || "") ? "congelada" : "pasteurizada",
+      presentacion: p.presentacion, cantidad: toNum(p.cantidad), kg: round2(kgDePresentacion(p.presentacion) * toNum(p.cantidad)),
+      total: toNum(p.total), pagado: toNum(p.pagado), pendiente: round2(Math.max(0, toNum(p.total) - toNum(p.pagado))),
+      lote: p.lote, batch: batchDeLote(p.lote), anulado: !!p.anulado, tipo_salida: p.tipoSalida, comprobante: p.comprobante
+    })),
+    gastos: state.gastos.map(g => ({ fecha: g.fecha, mes: mesDe(g.fecha), anio: anioDe(g.fecha), proveedor: g.proveedor, categoria: g.categoria, batch: g.batch, total: toNum(g.total), igv: toNum(g.igv), comprobante: g.comprobante })),
+    compras_mp: state.compras.map(c => ({ fecha: c.fecha, mes: mesDe(c.fecha), batch: c.batch, proveedor: c.proveedor, total_compra: c.totalCompra, flete: c.flete, costo_mp: round2(c.totalCompra + c.flete), kg_recibidos: c.kgRecibidos })),
+    movimientos_insumos: state.movInsumos.map(m => ({ fecha: m.fecha, mes: mesDe(m.fecha), tipo: m.tipo, insumo: m.insumo, batch: m.batch, cantidad: m.cantidad, precio: m.precio, obs: m.obs })),
+    consumos_insumos: consumoRows().map(r => ({ batch: r.batch, insumo: r.insumo, cantidad: round2(r.cantidad), origen: r.origen })),
+    lotes: state.lotes.map(l => {
+      const mp = toNum(l.mpKg), pulpa = toNum(l.pulpaKg);
+      const s1 = Math.max(0, getLoteStock(l.lote, "1 kg") || 0), s5 = Math.max(0, getLoteStock(l.lote, "500 g") || 0), s2 = Math.max(0, getLoteStock(l.lote, "200 g") || 0);
+      return { lote: l.lote, batch: l.batch, producto: l.producto, fecha_prod: l.fechaProd, fecha_venc: l.fechaVenc, mp_kg: mp, pulpa_kg: pulpa,
+        rendimiento_pct: mp > 0 ? round2(pulpa / mp * 100) : 0, bolsas_1kg: toNum(l.ing1kg), bolsas_500g: toNum(l.ing500g), bolsas_200g: toNum(l.ing200g),
+        stock_1kg: s1, stock_500g: s5, stock_200g: s2, stock_kg: round2(s1 + s5 * 0.5 + s2 * 0.2) };
+    }),
+    batches: resumenBatches().map(b => ({ batch: b.nombre, fecha: b.fecha, mp_kg: round2(b.mp), pulpa_kg: round2(b.kg), merma_kg: round2(b.merma), rendimiento_pct: round2(b.rend), costo_total: round2(b.costo), costo_por_kg: b.kg > 0 ? round2(b.costo / b.kg) : 0 })),
+    clientes: state.clientes.map(c => ({ nombre: c.nombre, ruc: c.ruc, tipo: c.tipo })),
+    cotizaciones: state.cotizaciones.map(q => ({ fecha: q.fecha, cliente: q.cliente, total: q.total, estado: q.estado, items: (q.items || []).map(i => `${i.cantidad} x ${i.producto} ${i.presentacion}`).join("; ") })),
+    documentos_pendientes: docsCola.map(d => ({ tipo: d.tipo, nombre: d.nombre, creado: d.creado }))
+  };
+}
+function condicionOk(v, op, val) {
+  switch (op) {
+    case "=": return typeof v === "number" ? v === toNum(val) : typeof v === "boolean" ? v === (val === true || val === "true") : normTxt(v) === normTxt(val);
+    case "!=": return typeof v === "number" ? v !== toNum(val) : normTxt(v) !== normTxt(val);
+    case ">": return toNum(v) > toNum(val);
+    case ">=": return toNum(v) >= toNum(val);
+    case "<": return toNum(v) < toNum(val);
+    case "<=": return toNum(v) <= toNum(val);
+    case "contiene": return normTxt(v).includes(normTxt(val));
+    case "empieza": return normTxt(v).startsWith(normTxt(val));
+    case "en": return (Array.isArray(val) ? val : [val]).some(x => normTxt(x) === normTxt(v));
+    default: return true;
+  }
+}
+function agregarMetrica(rows, m) {
+  const vals = m.campo ? rows.map(r => r[m.campo]) : rows;
+  if (m.op === "count") return rows.length;
+  const nums = vals.map(v => toNum(v));
+  if (!nums.length) return 0;
+  if (m.op === "sum") return round2(nums.reduce((s, x) => s + x, 0));
+  if (m.op === "avg") return round2(nums.reduce((s, x) => s + x, 0) / nums.length);
+  if (m.op === "max") return round2(Math.max(...nums));
+  if (m.op === "min") return round2(Math.min(...nums));
+  return 0;
+}
+function ejecutarConsultaERP(c, datos) {
+  if (!datos[c.dataset]) throw new Error("Conjunto de datos no existe: " + c.dataset);
+  let rows = datos[c.dataset];
+  (c.filtros || []).forEach(f => { rows = rows.filter(r => condicionOk(r[f.campo], f.op, f.valor)); });
+  const agr = c.agrupar || [];
+  const mets = (c.metricas && c.metricas.length) ? c.metricas : [{ op: "count", alias: "registros" }];
+  const grupos = new Map();
+  rows.forEach(r => {
+    const key = agr.map(k => r[k]).join("|");
+    if (!grupos.has(key)) grupos.set(key, { rows: [], claves: agr.reduce((o, k) => { o[k] = r[k]; return o; }, {}) });
+    grupos.get(key).rows.push(r);
+  });
+  if (!agr.length && !grupos.size) grupos.set("", { rows: [], claves: {} });
+  let filas = [...grupos.values()].map(g => {
+    const o = { ...g.claves };
+    mets.forEach(m => { o[m.alias || (m.op + "_" + (m.campo || "registros"))] = agregarMetrica(g.rows, m); });
+    return o;
+  });
+  if (c.orden && c.orden.campo) {
+    filas.sort((a, b) => {
+      const x = a[c.orden.campo], y = b[c.orden.campo];
+      const r = (typeof x === "number" && typeof y === "number") ? x - y : String(x).localeCompare(String(y));
+      return c.orden.desc ? -r : r;
+    });
+  }
+  const limite = Number(c.limite) || 50;
+  return { filas: filas.slice(0, limite), total_grupos: filas.length, total_registros: rows.length };
+}
+function mostrarPlanTab(r, out) {
+  const tabValida = r.modo && TABS[r.modo] && TABS[r.modo].some(t => t.id === r.tab);
+  out.innerHTML = `<div class="card p-4 text-sm text-zinc-800 whitespace-pre-line">${esc(r.texto || "Sin respuesta")}</div>
+    ${tabValida ? `<div class="flex justify-end mt-3"><button onclick="irA('${r.modo}','${r.tab}')" class="btn-ghost px-3 py-1.5 text-xs">Ir a ${esc(labelTab(r.modo, r.tab))}</button></div>` : ""}`;
+}
+async function llamarAsistente(payload) {
+  const res = await fetch(getScriptUrl(), {
+    method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "asistente", data: payload })
+  });
+  return res.json();
+}
 async function enviarAsistente() {
   const pregunta = (document.getElementById("asPregunta").value || "").trim();
   const out = document.getElementById("asResp");
   if (!pregunta) return showToast("Escribe tu pregunta", "err");
-  const local = respuestaLocal(pregunta);
-  if (local) return mostrarRespuestaAsistente(local, out);
-  out.innerHTML = `<div class="text-xs text-zinc-500">Pensando…</div>`;
+  out.innerHTML = `<div class="text-xs text-zinc-500">Analizando tu pregunta…</div>`;
   try {
-    const res = await fetch(getScriptUrl(), {
-      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "asistente", data: { pregunta, resumen: buildResumenERP() } })
-    });
-    const json = await res.json();
-    if (json.status !== "ok") { out.innerHTML = `<div class="text-xs text-rose-600">${esc(json.message || "No se pudo responder")}</div>`; return; }
-    mostrarRespuestaAsistente(json.respuesta || {}, out);
+    const plan = await llamarAsistente({ fase: "plan", pregunta, hoy: todayStr() });
+    if (plan.status !== "ok") {
+      const local = respuestaLocal(pregunta);
+      if (local) return mostrarRespuestaAsistente(local, out);
+      out.innerHTML = `<div class="text-xs text-rose-600">${esc(plan.message || "No se pudo responder")}</div>`;
+      return;
+    }
+    const r = plan.respuesta || {};
+    if (r.accion === "ir") return mostrarRespuestaAsistente(r, out);
+    if (r.accion !== "consulta") return mostrarPlanTab(r, out);
+    const resultado = ejecutarConsultaERP(r.consulta || {}, datasetsERP());
+    out.innerHTML = `<div class="text-xs text-zinc-500">Redactando la respuesta…</div>`;
+    const red = await llamarAsistente({ fase: "redactar", pregunta, resultado });
+    if (red.status !== "ok") return mostrarPlanTab({ ...r, texto: "No pude redactar la respuesta. Datos: " + JSON.stringify(resultado.filas.slice(0, 10)) }, out);
+    mostrarPlanTab({ ...r, texto: (red.respuesta && red.respuesta.texto) || "Sin respuesta" }, out);
   } catch (err) {
+    const local = respuestaLocal(pregunta);
+    if (local) return mostrarRespuestaAsistente(local, out);
     out.innerHTML = `<div class="text-xs text-rose-600">Error: ${esc(String(err))}</div>`;
   }
 }
