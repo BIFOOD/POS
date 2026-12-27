@@ -57,6 +57,16 @@
   .fixed.inset-0 > * { animation: zoom .32s cubic-bezier(.2,.7,.2,1) both; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
+<style id="asistente-estilo">
+  .btn-asistente { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .01em;
+    background: linear-gradient(120deg, #0B8F3C 0%, #13a64a 45%, #F5A01A 100%); background-size: 200% 100%; animation: asisBrillo 4s ease infinite, asisPulso 2.4s ease-out infinite;
+    box-shadow: 0 8px 20px -10px rgba(7,107,44,.7); transition: transform .2s ease, filter .2s ease; }
+  .btn-asistente:hover { transform: translateY(-1px) scale(1.03); filter: brightness(1.06); }
+  .btn-asistente:active { transform: scale(.97); }
+  .btn-asistente svg { flex-shrink: 0; }
+  @keyframes asisBrillo { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  @keyframes asisPulso { 0% { box-shadow: 0 0 0 0 rgba(11,143,60,.45), 0 8px 20px -10px rgba(7,107,44,.7); } 70% { box-shadow: 0 0 0 9px rgba(11,143,60,0), 0 8px 20px -10px rgba(7,107,44,.7); } 100% { box-shadow: 0 0 0 0 rgba(11,143,60,0), 0 8px 20px -10px rgba(7,107,44,.7); } }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- ACCESO -->
@@ -98,6 +108,10 @@
 
       <!-- Estado Nube -->
       <div class="flex items-center gap-2">
+        <button id="btnAsistente" onclick="openAsistente()" class="btn-asistente" title="Pregunta lo que quieras ver o saber">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <span>Pregunta</span>
+        </button>
         <span id="syncBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-medium flex items-center gap-1.5">
           <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           <span id="syncText" class="hidden sm:inline">Sincronizado</span>
@@ -2935,7 +2949,135 @@ function stockPulpaAsis(filtro) {
   return { kg: round2(kg), bolsas };
 }
 function labelTab(modo, tab) { const t = (TABS[modo] || []).find(x => x.id === tab); return t ? t.label : tab; }
+function kgDePresentacion(p) {
+  const m = String(p || "").toLowerCase().replace(",", ".").match(/(\d+(?:\.\d+)?)\s*(kg|g)\b/);
+  if (!m) return 0;
+  return toNum(m[1]) * (m[2] === "kg" ? 1 : 0.001);
+}
+function filtroProductoAsis(t) {
+  if (/pasteur|sin semilla/.test(t)) return { fn: p => /sin semilla|pasteur/i.test(p || ""), label: "pulpa pasteurizada (sin semilla)" };
+  if (/congel|con semilla/.test(t)) return { fn: p => /con semilla|congel/i.test(p || ""), label: "pulpa congelada (con semilla)" };
+  return null;
+}
+function presAsis(t) {
+  if (/\b1\s*(kg|kilo)/.test(t)) return "1 kg";
+  if (/\b500\s*g/.test(t)) return "500 g";
+  if (/\b200\s*g/.test(t)) return "200 g";
+  return null;
+}
+function encontrarCliente(t) {
+  const nombres = new Set([...state.clientes.map(c => c.nombre), ...state.pedidos.map(p => p.cliente)].filter(Boolean));
+  let mejor = null;
+  nombres.forEach(n => {
+    const k = normTxt(n).trim();
+    if (!k) return;
+    const palabras = k.split(/\s+/).filter(w => w.length >= 4);
+    const coincide = t.includes(k) || (palabras.length && palabras.every(w => t.includes(w)));
+    if (coincide && (!mejor || k.length > mejor.k.length)) mejor = { n, k };
+  });
+  return mejor ? mejor.n : null;
+}
+function respuestaAvanzada(preguntaRaw) {
+  const t = normTxt(preguntaRaw);
+  const mes = mesDePregunta(t);
+  const etiqueta = mes ? ` en ${mes.label}` : "";
+  const cli = encontrarCliente(t);
+  const bm = t.match(/batch\s*(\d+)/);
+  const prodF = filtroProductoAsis(t);
+  const pres = presAsis(t);
+  const ventas = state.pedidos.filter(p => !p.anulado && p.tipoSalida === "Venta" && (!mes || String(p.fecha).startsWith(mes.ym)));
+  const esVenta = /vend|venta|consum|salio|salid|compr/.test(t);
+
+  // A) Cuánto cuesta un batch
+  if (bm && /gast|costo|cuanto|invert/.test(t)) {
+    const bName = `Batch ${bm[1]}`;
+    const bk = keyIns(bName);
+    const gastos = state.gastos.filter(g => keyIns(g.batch) === bk).reduce((s, g) => s + toNum(g.total), 0);
+    const mp = state.compras.filter(c => keyIns(c.batch) === bk).reduce((s, c) => s + c.totalCompra + c.flete, 0);
+    const insumos = costoInsumosBatch(bk);
+    const total = gastos + mp + insumos;
+    const b = resumenBatches().find(x => keyIns(x.nombre) === bk);
+    const kgs = b ? b.kg : 0;
+    return { accion: "responder", modo: "admin", tab: "batches",
+      texto: `${bName} te ha costado S/ ${total.toFixed(2)} en total:\n• Gastos (maquila, ensayos y otros): S/ ${gastos.toFixed(2)}\n• Materia prima y flete: S/ ${mp.toFixed(2)}\n• Insumos consumidos (ácido y bolsas): S/ ${insumos.toFixed(2)}${kgs > 0 ? `\nPor kg de pulpa: S/ ${(total / kgs).toFixed(2)} (${kgs.toFixed(1)} kg)` : ""}` };
+  }
+  // B) Cuánto gastaste en total
+  if (/gast|invert/.test(t) && !bm && !cli && !esVenta) {
+    const enMes = x => !mes || String(x.fecha || "").startsWith(mes.ym);
+    const gastos = state.gastos.filter(enMes).reduce((s, g) => s + toNum(g.total), 0);
+    const mp = state.compras.filter(enMes).reduce((s, c) => s + c.totalCompra + c.flete, 0);
+    const insumos = state.movInsumos.filter(m => m.tipo === "Compra" && enMes(m)).reduce((s, m) => s + m.precio, 0);
+    const total = gastos + mp + insumos;
+    return { accion: "responder", modo: "admin", tab: "gastos",
+      texto: `Gastos${etiqueta || " totales"}: S/ ${total.toFixed(2)}\n• Gastos registrados: S/ ${gastos.toFixed(2)}\n• Materia prima y flete: S/ ${mp.toFixed(2)}\n• Compras de insumos: S/ ${insumos.toFixed(2)}` };
+  }
+  // C) Mayor cliente
+  if (/cliente/.test(t) && /mayor|mejor|top|mas compr|mas le compr|principal/.test(t)) {
+    const tot = {};
+    ventas.forEach(p => { tot[p.cliente] = (tot[p.cliente] || 0) + toNum(p.total); });
+    const lista = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!lista.length) return { accion: "responder", modo: "comercial", tab: "historial", texto: `No hay ventas registradas${etiqueta}.` };
+    return { accion: "responder", modo: "comercial", tab: "historial",
+      texto: `Tus clientes que más compraron${etiqueta}:\n` + lista.map(([c, v], i) => `${i + 1}. ${c}: S/ ${v.toFixed(2)}`).join("\n") };
+  }
+  // D) A quiénes vendiste
+  if (/a quien|quienes|a que cliente|clientes (que )?(me )?(compraron|compran|han comprado)|a cuantos clientes/.test(t) && !cli) {
+    const grupos = {};
+    ventas.forEach(p => {
+      const g = grupos[p.cliente] || { total: 0, kg: 0, n: 0 };
+      g.total += toNum(p.total); g.kg += kgDePresentacion(p.presentacion) * toNum(p.cantidad); g.n++;
+      grupos[p.cliente] = g;
+    });
+    const lista = Object.entries(grupos).sort((a, b) => b[1].total - a[1].total);
+    if (!lista.length) return { accion: "responder", modo: "comercial", tab: "historial", texto: `No hay ventas registradas${etiqueta}.` };
+    return { accion: "responder", modo: "comercial", tab: "historial",
+      texto: `Vendiste a ${lista.length} cliente(s)${etiqueta}:\n` + lista.map(([c, g]) => `• ${c}: S/ ${g.total.toFixed(2)} · ${g.kg.toFixed(1)} kg · ${g.n} venta(s)`).join("\n") };
+  }
+  // E) Un cliente en particular
+  if (cli) {
+    const de = ventas.filter(p => p.cliente === cli);
+    const total = de.reduce((s, p) => s + toNum(p.total), 0);
+    const kg = de.reduce((s, p) => s + kgDePresentacion(p.presentacion) * toNum(p.cantidad), 0);
+    const cobrado = de.reduce((s, p) => s + toNum(p.pagado), 0);
+    if (/kilo|kg|kl\b|consum/.test(t)) {
+      const porPres = {};
+      de.forEach(p => { porPres[p.presentacion] = (porPres[p.presentacion] || 0) + toNum(p.cantidad) * kgDePresentacion(p.presentacion); });
+      return { accion: "responder", modo: "comercial", tab: "historial",
+        texto: `${cli}${etiqueta}: ${kg.toFixed(1)} kg en ${de.length} venta(s).${Object.keys(porPres).length ? "\n" + Object.entries(porPres).map(([p, k]) => `• ${p}: ${k.toFixed(1)} kg`).join("\n") : ""}` };
+    }
+    return { accion: "responder", modo: "comercial", tab: "clientes",
+      texto: `${cli}${etiqueta}: S/ ${total.toFixed(2)} en ${de.length} venta(s).\nCobrado: S/ ${cobrado.toFixed(2)}. Pendiente: S/ ${(total - cobrado).toFixed(2)}.` };
+  }
+  // F) Kilos vendidos en total
+  if (esVenta && /kilo|kg|kl\b/.test(t)) {
+    const lista = ventas.filter(p => !prodF || prodF.fn(p.producto)).filter(p => !pres || p.presentacion === pres);
+    const kg = lista.reduce((s, p) => s + kgDePresentacion(p.presentacion) * toNum(p.cantidad), 0);
+    const porPres = {};
+    lista.forEach(p => { porPres[p.presentacion] = (porPres[p.presentacion] || 0) + kgDePresentacion(p.presentacion) * toNum(p.cantidad); });
+    return { accion: "responder", modo: "comercial", tab: "historial",
+      texto: `Se vendieron ${kg.toFixed(1)} kg${etiqueta}${prodF ? " de " + prodF.label : ""}.${Object.keys(porPres).length ? "\n" + Object.entries(porPres).map(([p, k]) => `• ${p}: ${k.toFixed(1)} kg`).join("\n") : ""}` };
+  }
+  // G) Stock por producto o gramaje
+  if ((prodF || pres) && !esVenta) {
+    const fn = prodF ? prodF.fn : () => true;
+    let kg = 0; const det = {};
+    state.lotes.forEach(l => {
+      if (!fn(l.producto)) return;
+      ["1 kg", "500 g", "200 g"].forEach(p => {
+        if (pres && p !== pres) return;
+        const d = Math.max(0, getLoteStock(l.lote, p) || 0);
+        if (d > 0) { kg += d * kgDePresentacion(p); det[p] = (det[p] || 0) + d; }
+      });
+    });
+    const titulo = `${prodF ? prodF.label : "Todas las pulpas"}${pres ? " en " + pres : ""}`;
+    return { accion: "responder", modo: "admin", tab: "stock",
+      texto: `${titulo}: quedan ${kg.toFixed(1)} kg disponibles.${Object.keys(det).length ? "\n" + Object.entries(det).map(([p, n]) => `• ${p}: ${n} bolsa(s)`).join("\n") : ""}` };
+  }
+  return null;
+}
 function respuestaLocal(preguntaRaw) {
+  const av = respuestaAvanzada(preguntaRaw);
+  if (av) return av;
   const t = normTxt(preguntaRaw);
   const ventas = state.pedidos.filter(p => !p.anulado && p.tipoSalida === "Venta");
   // 1) Ventas de un mes
@@ -3709,6 +3851,5 @@ window.addEventListener("resize", rebuildStickyHeaders);
 // INICIO
 syncFromSheets(true);
 </script>
-  <button id="btnAsistente" onclick="openAsistente()" class="fixed bottom-6 right-6 z-40 btn-primary px-4 py-3 text-xs shadow-lg">Pregunta</button>
 </body>
 </html>
