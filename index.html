@@ -2736,6 +2736,16 @@ function normDocDraft(tipo, d) {
     items: (d.items || []).map(it => ({ descripcion: String(it.descripcion || ""), insumo: insumoDeDescripcion(it.descripcion), cantidad: toNum(it.cantidad), unidad: String(it.unidad || "und"), importe: toNum(it.importe) }))
   };
   if (tipo === "reporte") return {
+    fost: String(d.fost || ""),
+    lotes: (d.lotes || [d]).map(l => ({
+      batch: "", lote: String(l.lote || "").trim(),
+      producto: /con semilla|congelad/i.test(l.producto || "") ? "Pulpa con semilla congelada" : "Pulpa sin semilla pasteurizada",
+      marmita: String(l.marmita || ""), fechaProd: l.fechaProd || "", fechaVenc: l.fechaVenc || "", fechaIngreso: l.fechaIngreso || "",
+      mpKg: toNum(l.mpKg), freshoUtilKg: toNum(l.freshoUtilKg), pulpaKg: toNum(l.pulpaKg),
+      ing1kg: toNum(l.ing1kg), ing500g: toNum(l.ing500g), ing200g: toNum(l.ing200g), otros: String(l.otros || "")
+    }))
+  };
+  if (tipo === "reporte_viejo") return {
     batch: "", lote: String(d.lote || ""), fost: String(d.fost || ""),
     producto: /con semilla|congelad/i.test(d.producto || "") ? "Pulpa con semilla congelada" : "Pulpa sin semilla pasteurizada",
     fechaProd: d.fechaProd || "", fechaVenc: d.fechaVenc || "", mpKg: toNum(d.mpKg), pulpaKg: toNum(d.pulpaKg),
@@ -2769,37 +2779,95 @@ async function aprobarDoc(id) {
   const d = docsCola.find(x => x.id === id);
   if (!d) return;
   const v = d.draft;
-  if (!String(v.batch || "").trim()) return showToast("Escribe el batch antes de aprobar", "err");
   if (d.tipo === "reporte") {
-    if (!v.lote) return showToast("Falta el número de lote", "err");
-    const lote = {
-      id: "L-" + Date.now().toString(36), batch: v.batch.trim(), fost: v.fost, lote: v.lote, producto: v.producto,
-      fechaProd: v.fechaProd, fechaDesp: todayStr(), fechaVenc: v.fechaVenc, mpKg: v.mpKg, pulpaKg: v.pulpaKg,
-      ing1kg: v.ing1kg, ing500g: v.ing500g, ing200g: v.ing200g, saldoKg: v.pulpaKg, obs: v.otros ? "Otras presentaciones: " + v.otros : ""
-    };
-    state.lotes.unshift(lote);
+    const lotes = v.lotes.filter(l => l.lote);
+    if (!lotes.length) return showToast("No hay lotes para guardar", "err");
+    if (lotes.some(l => !String(l.batch || "").trim())) return showToast("Escribe el batch de cada lote antes de aprobar", "err");
     docsCola = docsCola.filter(x => x.id !== id); guardarDocsCola();
     currentTab = "cite"; render();
-    const ok = await postToSheets("addLote", lote);
-    showToast(ok ? "Lote aprobado y guardado" : "No se pudo guardar el lote", ok ? "ok" : "err");
-  } else {
-    const valorVenta = Number((v.importeTotal - v.igv).toFixed(2));
-    const gasto = {
-      id: "G-" + Date.now().toString(36), fecha: v.fecha, proveedor: v.proveedor, tipoDoc: "Proforma", comprobante: v.numero,
-      categoria: v.categoria, batch: v.batch.trim(), valorVenta, igv: v.igv, total: v.importeTotal, voucher: "-", estado: "Pendiente"
-    };
-    state.gastos.unshift(gasto);
-    docsCola = docsCola.filter(x => x.id !== id); guardarDocsCola();
-    currentTab = "gastos"; render();
-    const ok = await postToSheets("addGasto", gasto);
-    showToast(ok ? "Proforma aprobada y guardada en Gastos" : "No se pudo guardar el gasto", ok ? "ok" : "err");
+    let errores = 0;
+    for (const l of lotes) {
+      const obs = [l.marmita && "Marmita " + l.marmita, l.fechaIngreso && "Ingreso MP " + l.fechaIngreso,
+        l.freshoUtilKg && "Fresco útil " + l.freshoUtilKg + " kg", l.otros && "Otras presentaciones: " + l.otros, v.fost && "FOST " + v.fost].filter(Boolean).join(" · ");
+      const campos = { batch: l.batch.trim(), fost: v.fost, lote: l.lote, producto: l.producto, fechaProd: l.fechaProd, fechaVenc: l.fechaVenc,
+        mpKg: l.mpKg, pulpaKg: l.pulpaKg, ing1kg: l.ing1kg, ing500g: l.ing500g, ing200g: l.ing200g, saldoKg: l.pulpaKg, obs };
+      const existente = state.lotes.find(x => String(x.lote).trim() === l.lote);
+      let obj, accion;
+      if (existente) {
+        obj = { ...existente, ...campos, id: existente.id, fechaDesp: existente.fechaDesp || todayStr() };
+        state.lotes = state.lotes.map(x => x.id === existente.id ? obj : x);
+        accion = "updateLote";
+      } else {
+        obj = { id: "L-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), ...campos, fechaDesp: l.fechaIngreso || todayStr() };
+        state.lotes.unshift(obj);
+        accion = "addLote";
+      }
+      render();
+      const ok = await postToSheets(accion, obj);
+      if (!ok) errores++;
+    }
+    showToast(errores ? `Lotes guardados con ${errores} error(es)` : `${lotes.length} lote(s) guardados en Ingreso de Lotes`, errores ? "err" : "ok");
+    return;
   }
+  if (!String(v.batch || "").trim()) return showToast("Escribe el batch antes de aprobar", "err");
+  const valorVenta = Number((v.importeTotal - v.igv).toFixed(2));
+  const gasto = {
+    id: "G-" + Date.now().toString(36), fecha: v.fecha, proveedor: v.proveedor, tipoDoc: "Proforma", comprobante: v.numero,
+    categoria: v.categoria, batch: v.batch.trim(), valorVenta, igv: v.igv, total: v.importeTotal, voucher: "-", estado: "Pendiente"
+  };
+  state.gastos.unshift(gasto);
+  docsCola = docsCola.filter(x => x.id !== id); guardarDocsCola();
+  currentTab = "gastos"; render();
+  const ok = await postToSheets("addGasto", gasto);
+  showToast(ok ? "Proforma aprobada y guardada en Gastos" : "No se pudo guardar el gasto", ok ? "ok" : "err");
 }
 function campoDoc(id, label, key, tipo, esNumero) {
   const d = docsCola.find(x => x.id === id);
   const val = d.draft[key] ?? "";
   return `<div><label class="text-[11px] text-zinc-600 block mb-1">${label}</label>
     <input type="${tipo}" ${esNumero ? 'step="0.01"' : ""} value="${esc(val)}" onchange="updDoc('${esc(id)}','${key}',this.value,${esNumero})" class="input-min w-full text-xs ${esNumero ? "tabular" : ""}" /></div>`;
+}
+function updLote(id, i, key, val, esNumero) {
+  const d = docsCola.find(x => x.id === id);
+  if (!d) return;
+  d.draft.lotes[i][key] = esNumero ? toNum(val) : String(val).trim();
+  guardarDocsCola();
+}
+function campoLote(id, i, key, label, esNumero, tipo) {
+  const l = docsCola.find(x => x.id === id).draft.lotes[i];
+  return `<div><label class="text-[11px] text-zinc-600 block mb-1">${label}</label>
+    <input type="${tipo || "text"}" ${esNumero ? 'step="0.01"' : ""} value="${esc(l[key] ?? "")}" onchange="updLote('${esc(id)}',${i},'${key}',this.value,${esNumero})" class="input-min w-full text-xs ${esNumero ? "tabular" : ""}" /></div>`;
+}
+function tarjetaReporte(d) {
+  const bloques = d.draft.lotes.map((l, i) => `<div class="border border-zinc-200 rounded-xl p-3 space-y-2">
+      <div class="flex justify-between items-center"><div class="text-xs font-semibold text-zinc-900">Lote ${esc(l.lote || "—")} ${l.marmita ? "· Marmita " + esc(l.marmita) : ""}</div>
+        <span class="text-[11px] text-zinc-500">${docsCola.some(x => x.id !== d.id && false) ? "" : (state.lotes.some(x => String(x.lote).trim() === l.lote) ? "Ya existe: se actualiza" : "Nuevo")}</span></div>
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
+        ${campoLote(d.id, i, "batch", "Batch", false)}${campoLote(d.id, i, "lote", "Lote", false)}
+        <div><label class="text-[11px] text-zinc-600 block mb-1">Producto</label><select onchange="updLote('${esc(d.id)}',${i},'producto',this.value,false)" class="input-min w-full text-xs">
+          <option ${l.producto === "Pulpa sin semilla pasteurizada" ? "selected" : ""}>Pulpa sin semilla pasteurizada</option>
+          <option ${l.producto === "Pulpa con semilla congelada" ? "selected" : ""}>Pulpa con semilla congelada</option></select></div>
+        ${campoLote(d.id, i, "fechaIngreso", "Ingreso MP", false, "date")}
+        ${campoLote(d.id, i, "mpKg", "MP recibida (kg)", true, "number")}
+        ${campoLote(d.id, i, "freshoUtilKg", "Fresco útil (kg)", true, "number")}
+        ${campoLote(d.id, i, "pulpaKg", "Pulpa final (kg)", true, "number")}
+        ${campoLote(d.id, i, "fechaProd", "Producción", false, "date")}
+        ${campoLote(d.id, i, "fechaVenc", "Vencimiento", false, "date")}
+        ${campoLote(d.id, i, "ing1kg", "Bolsas 1 kg", true, "number")}
+        ${campoLote(d.id, i, "ing500g", "Bolsas 500 g", true, "number")}
+        ${campoLote(d.id, i, "ing200g", "Bolsas 200 g", true, "number")}
+      </div>
+      ${l.otros ? `<div class="text-[11px] text-zinc-500">Otras presentaciones: ${esc(l.otros)}</div>` : ""}
+    </div>`).join("");
+  return `<div class="card p-4 space-y-3">
+    <div class="flex justify-between items-start gap-2">
+      <div><span class="px-2 py-0.5 rounded-md text-[11px] border bg-sky-50 text-sky-800 border-sky-200/70">Reporte de producción → ${d.draft.lotes.length} lote(s) en Ingreso de Lotes</span>
+        <div class="text-[11px] text-zinc-500 mt-1">FOST ${esc(d.draft.fost || "—")} · ${esc(d.nombre)} · ${esc(d.creado)}</div></div>
+      <button onclick="descartarDoc('${esc(d.id)}')" class="btn-danger-ghost px-2 py-0.5 text-[11px]">Descartar</button>
+    </div>
+    ${bloques}
+    <div class="flex justify-end"><button onclick="aprobarDoc('${esc(d.id)}')" class="btn-primary px-5 py-2 text-xs">Aprobar y guardar lotes</button></div>
+  </div>`;
 }
 function campoLinea(id, i, key, label, esNumero, tipo) {
   const l = docsCola.find(x => x.id === id).draft.lineas[i];
@@ -2928,6 +2996,7 @@ function renderDocumentos() {
   const cola = docsCola.map(d => {
     if (d.tipo === "despacho") return tarjetaDespacho(d);
     if (d.tipo === "compra") return tarjetaCompra(d);
+    if (d.tipo === "reporte") return tarjetaReporte(d);
     const campos = d.tipo === "reporte"
       ? `${campoDoc(d.id, "Batch", "batch", "text", false)}${campoDoc(d.id, "Lote", "lote", "text", false)}
          ${campoDoc(d.id, "FOST", "fost", "text", false)}
