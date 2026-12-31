@@ -1258,7 +1258,7 @@ function renderHistorial() {
                       
                       ${p.anulado ? `<span class="text-[11px] font-semibold text-rose-600">ANULADA</span>` : ``}
                     </div>
-                  <div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="requestEditPedido('${esc(p.id)}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="anularPedidoPrompt('${esc(p.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Anular</button></div></details></div></td>
+                  <div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="requestEditPedido('${esc(p.id)}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="anularPedidoPrompt('${esc(p.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Anular</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td>
                 </tr>`;
             }).join("")}
           </tbody>
@@ -1432,7 +1432,7 @@ function renderCobranzas() {
                 <td class="px-4 py-2.5 text-zinc-600">${esc(a.metodo)}</td>
                 <td class="px-4 py-2.5 font-mono text-[11px] text-zinc-500">${esc(a.ref)}</td>
                 <td class="px-4 py-2.5 text-right font-semibold text-emerald-700 tabular">${fmtMoney(a.monto)}</td>
-                <td class="px-4 py-2.5 text-right"><div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="requireAuth('Eliminar abono', () => deleteAbonoConfirmed('${esc(a.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button></div></details></div></td>
+                <td class="px-4 py-2.5 text-right"><div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="requireAuth('Eliminar abono', () => deleteAbonoConfirmed('${esc(a.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -1542,7 +1542,7 @@ function renderClientes() {
                     
                     
                   </div>
-                <div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="requireAuth('Editar cliente', () => openEditClientModal('${esc(c.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar cliente', () => deleteClientConfirmed('${esc(c.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button></div></details></div></td>
+                <div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="requireAuth('Editar cliente', () => openEditClientModal('${esc(c.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar cliente', () => deleteClientConfirmed('${esc(c.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -2045,14 +2045,7 @@ function renderCITE() {
                     </div>
                   </td>
                   <td class="px-4 py-3 text-right">
-                    <details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)">
-                      <summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary>
-                      <div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed">
-                        
-                        <button onclick="requireAuth('Editar lote ${esc(l.lote)}', () => openEditLoteModal('${esc(l.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button>
-                        <button onclick="requireAuth('Eliminar lote ${esc(l.lote)}', () => deleteLoteConfirmed('${esc(l.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>
-                      </div>
-                    </details>
+                    <button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="openEntregasModal('${esc(l.id)}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Entregas</button><button onclick="requireAuth('Editar lote ${esc(l.lote)}', () => openEditLoteModal('${esc(l.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar lote ${esc(l.lote)}', () => deleteLoteConfirmed('${esc(l.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button>
                   </td>
                 </tr>`;
             }).join("")}
@@ -2241,7 +2234,7 @@ function renderInsumos() {
                     
                     
                   </div>
-                <div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="requireAuth('Editar insumo', () => openEditInsumoModal('${esc(i.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar insumo', () => deleteInsumoConfirmed('${esc(i.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button></div></details></div></td>
+                <div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="requireAuth('Editar insumo', () => openEditInsumoModal('${esc(i.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar insumo', () => deleteInsumoConfirmed('${esc(i.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -2398,7 +2391,7 @@ function renderGastosCore() {
                     
                     
                   </div>
-                <div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="requireAuth('Editar gasto', () => openEditGastoModal('${esc(g.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar gasto', () => deleteGastoConfirmed('${esc(g.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button></div></details></div></td>
+                <div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="requireAuth('Editar gasto', () => openEditGastoModal('${esc(g.id)}'))" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="requireAuth('Eliminar gasto', () => deleteGastoConfirmed('${esc(g.id)}'))" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -2667,7 +2660,7 @@ function openEntregasModal(loteId) {
   const filas = ents.map(e => `<tr class="border-t border-zinc-100">
       <td class="py-2 pr-2 tabular">${esc(e.fecha)}</td><td class="py-2 pr-2">${esc(e.presentacion)}</td>
       <td class="py-2 pr-2 text-right tabular">${e.cantidad}</td>
-      <td class="py-2 text-right"><div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="deleteEntregaConfirmed('${esc(e.id)}','${esc(l.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button></div></details></div></td></tr>`).join("");
+      <td class="py-2 text-right"><div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="deleteEntregaConfirmed('${esc(e.id)}','${esc(l.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td></tr>`).join("");
   openModal(`<div class="p-6 space-y-4">
     <div class="flex items-start justify-between gap-3">
       <div><div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Entregas al almacén</div>
@@ -3635,7 +3628,7 @@ function renderCadenaFrio() {
   const pend = pendientesGelpackPorCliente();
   const filasPend = pend.map(([c, n]) => `<div class="flex justify-between text-xs py-1 border-t border-zinc-100"><span>${esc(c)}</span><span class="tabular font-medium">${n} gelpack(s)</span></div>`).join("");
   const movs = [...state.movEquipos].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
-  const filas = movs.map(m => `<tr class="border-t border-zinc-100"><td class="py-2 pr-3 tabular text-zinc-600">${esc(m.fecha)}</td><td class="py-2 pr-3">${esc(m.equipo)}</td><td class="py-2 pr-3">${esc(m.tipo)}</td><td class="py-2 pr-3">${esc(m.cliente || "—")}</td><td class="py-2 pr-3 text-right tabular">${m.cantidad}</td><td class="py-2 text-right"><div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="deleteMovEquipo('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button></div></details></div></td></tr>`).join("");
+  const filas = movs.map(m => `<tr class="border-t border-zinc-100"><td class="py-2 pr-3 tabular text-zinc-600">${esc(m.fecha)}</td><td class="py-2 pr-3">${esc(m.equipo)}</td><td class="py-2 pr-3">${esc(m.tipo)}</td><td class="py-2 pr-3">${esc(m.cliente || "—")}</td><td class="py-2 pr-3 text-right tabular">${m.cantidad}</td><td class="py-2 text-right"><div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="deleteMovEquipo('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td></tr>`).join("");
   return `<div class="space-y-3">
     <div class="flex justify-between items-center"><div><div class="text-xs font-semibold text-zinc-800">Cadena de frío</div>
       <div class="text-[11px] text-zinc-500">Gelpacks y coolers por unidades: dónde está cada uno ahora.</div></div>
@@ -3809,7 +3802,7 @@ function renderComprasInsumos() {
       <td class="py-2 pr-3 text-right tabular">${m.cantidad}</td>
       <td class="py-2 pr-3 text-right tabular">${fmtMoney(m.precio)}</td>
       <td class="py-2 pr-3 text-right tabular text-zinc-500">${m.cantidad > 0 ? fmtMoney(m.precio / m.cantidad) : "—"}</td>
-      <td class="py-2 text-right"><div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="deleteMovAcido('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button></div></details></div></td></tr>`).join("");
+      <td class="py-2 text-right"><div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="deleteMovAcido('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td></tr>`).join("");
   return `<div class="card overflow-x-auto mt-4">
     <div class="px-4 py-3 border-b border-zinc-100"><div class="text-xs font-semibold text-zinc-800">Compras de insumos</div>
       <div class="text-[11px] text-zinc-500">Bolsas y ácidos comprados. Estas compras alimentan el stock de Insumos.</div></div>
@@ -3858,7 +3851,7 @@ function renderControlAcidosOld() {
       <td class="py-2 pr-3 text-zinc-600">${esc(m.batch || "—")}</td>
       <td class="py-2 pr-3 text-right tabular">${m.cantidad} g</td>
       <td class="py-2 pr-3 text-right tabular">${m.precio ? fmtMoney(m.precio) : "—"}</td>
-      <td class="py-2 text-right"><div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="deleteMovAcido('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button></div></details></div></td></tr>`).join("");
+      <td class="py-2 text-right"><div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="deleteMovAcido('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td></tr>`).join("");
   return `<div class="space-y-3">
     <div class="card overflow-x-auto">
       <div class="px-4 py-3 border-b border-zinc-100"><div class="text-xs font-semibold text-zinc-800">Conciliación de ácidos y bolsas</div>
@@ -3979,7 +3972,7 @@ function renderMovIns() {
       <td class="py-2 pr-2 text-zinc-600">${esc(m.batch || "—")}</td>
       <td class="py-2 pr-2 text-right tabular">${m.cantidad} g</td>
       <td class="py-2 pr-2 text-zinc-500">${esc(m.obs || "")}</td>
-      <td class="py-2 text-right"><div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="deleteMovIns('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button></div></details></div></td></tr>`).join("");
+      <td class="py-2 text-right"><div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="deleteMovIns('${esc(m.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Quitar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td></tr>`).join("");
   return `<div class="space-y-5">
     <div>
       <h2 class="text-base font-semibold text-zinc-900">Ácidos & bolsas · Control de préstamos</h2>
@@ -4111,7 +4104,7 @@ function openProveedoresModal(editId) {
       <td class="py-2 text-right whitespace-nowrap">
         
         
-      <div class="inline-block"><details class="relative inline-block text-left menu-det" ontoggle="posMenu(this)"><summary class="list-none cursor-pointer select-none px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest">•••</summary><div class="menu-acc w-44 rounded-xl border border-zinc-200 bg-white shadow-lg p-1 text-xs text-left" style="position:fixed"><button onclick="openProveedoresModal('${esc(x.id)}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="deleteProveedorConfirmed('${esc(x.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button></div></details></div></td></tr>`).join("");
+      <div class="inline-block"><button type="button" class="px-3 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-semibold tracking-widest select-none" data-items="${encodeURIComponent(`<button onclick="openProveedoresModal('${esc(x.id)}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50">Editar</button><button onclick="deleteProveedorConfirmed('${esc(x.id)}')" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Eliminar</button>`)}" onclick="abrirMenuAccion(event,this)">•••</button></div></td></tr>`).join("");
   openModal(`<div class="p-6 space-y-4">
     <div class="flex items-start justify-between">
       <div><div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Catálogo</div>
@@ -4376,6 +4369,32 @@ document.addEventListener("click", e => {
 window.addEventListener("scroll", () => {
   document.querySelectorAll("details.menu-det[open]").forEach(d => { d.open = false; });
 }, { passive: true });
+
+// MENÚ DE ACCIONES FLOTANTE (se dibuja sobre la pantalla, no dentro de la tabla)
+function cerrarMenuAccion() { document.getElementById("menuAcc")?.remove(); }
+function abrirMenuAccion(ev, btn) {
+  ev.stopPropagation();
+  const abierto = document.getElementById("menuAcc");
+  cerrarMenuAccion();
+  if (abierto && abierto.dataset.origen === btn.dataset.items) return;
+  const m = document.createElement("div");
+  m.id = "menuAcc";
+  m.dataset.origen = btn.dataset.items;
+  m.className = "w-44 rounded-xl border border-zinc-200 bg-white shadow-xl p-1 text-xs text-left";
+  m.style.cssText = "position:fixed;z-index:70;visibility:hidden";
+  m.innerHTML = decodeURIComponent(btn.dataset.items);
+  m.addEventListener("click", () => setTimeout(cerrarMenuAccion, 0));
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  const alto = m.offsetHeight;
+  const arriba = r.bottom + 4 + alto > window.innerHeight;
+  m.style.top = (arriba ? r.top - alto - 4 : r.bottom + 4) + "px";
+  m.style.left = Math.max(8, r.right - 176) + "px";
+  m.style.visibility = "visible";
+}
+document.addEventListener("click", e => { if (!e.target.closest("#menuAcc")) cerrarMenuAccion(); });
+window.addEventListener("scroll", cerrarMenuAccion, { passive: true });
+window.addEventListener("resize", cerrarMenuAccion);
 
 // INICIO
 syncFromSheets(true);
